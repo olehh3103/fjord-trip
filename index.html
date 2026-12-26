@@ -361,7 +361,7 @@ for(const k in STAYS) STAYS[k].forEach(s=>s.photo=STAYIMG[s.id]);
 /* STAYS_END */
 
 const DAYS=[
- {id:"day-0",ic:"✈️",tab:"День 0",title:"Дорога в Осло",
+ {id:"day-0",ic:"✈️",tab:"Приліт",title:"Дорога в Осло",
   textFn:()=>day0Text(),
   flights:"out"},
  {id:"day-1",ic:"🏛️",tab:"Осло",title:"Осло: фьорд, Віґеланд і сани",wx:"−3…+5°, на Голменколлені −5…0° і сніг",
@@ -438,7 +438,7 @@ function renderHero(){
   $("#hero").innerHTML=k.map(x=>`<figure>${photo(x,x)}</figure>`).join("");
 }
 function renderCats(){
-  $("#cats").innerHTML=DAYS.map((d,i)=>`<button class="cat" role="tab" data-go="${d.id}" aria-selected="${i===0}"><span class="ic">${d.ic}</span>${i===0?"День 0":"День "+i}</button>`).join("");
+  $("#cats").innerHTML=DAYS.map((d,i)=>`<button class="cat" role="tab" data-go="${d.id}" aria-selected="${i===0}"><span class="ic">${d.ic}</span>День ${i+1}</button>`).join("");
 }
 const addD=(d,n)=>{const x=new Date(d+"T12:00");x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
 function flightList(k){
@@ -471,7 +471,7 @@ function stayCard(s,i,key){
 function renderDays(){
   $("#days").innerHTML=DAYS.map((d,i)=>{
     let h=`<section class="day" id="${d.id}"><div class="day-head"><div>
-      <div class="eyebrow">${i===0?"День 0":"День "+i} · ${dt(addD(tripStart(),i))}</div><h2>${esc(d.title)}</h2>
+      <div class="eyebrow">День ${i+1} · ${dt(addD(tripStart(),i))}</div><h2>${esc(d.title)}</h2>
       ${d.textFn?d.textFn():d.text?`<p>${esc(d.text)}</p>`:""}</div>
       ${d.route?`<a class="btn" href="${d.route[0]}" target="_blank" rel="noopener">🗺 ${esc(d.route[1])}</a>`:""}</div>`;
     if(d.drive||d.wx) h+=`<div class="timeline">${d.drive?`<span class="chip">🚗 ${esc(d.drive)}</span>`:""}${d.wx?`<span class="chip">🌡 ${esc(d.wx)}</span>`:""}${i>0?`<button class="chip" data-mapday="${d.id}">📍 На мапі</button>`:""}</div>`;
@@ -558,7 +558,7 @@ const io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting) set
 let map=null,mapLayer=null,tilesFailed=false,mapFitted=false;const TILES={};
 function setTiles(k){if(!map||TILES.cur===k) return;map.removeLayer(TILES[TILES.cur]);TILES[k].addTo(map);TILES.cur=k;
   $("#map").classList.toggle("sat",k==="sat");document.querySelectorAll("[data-tiles]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tiles===k))}
-const dayNo=id=>+id.split("-")[1];
+const dayNo=id=>+id.split("-")[1]+1;  /* id з нуля (day-0), на екрані з одиниці */
 function popup(img,title,sub,links){return `${img?`<img src="${esc(img)}" alt="">`:""}<b>${esc(title)}</b>${sub?`<span>${esc(sub)}</span>`:""}${links}`}
 function initMap(){
   const note=$("#mapnote");
@@ -576,9 +576,9 @@ function initMap(){
   tl.on("tileerror",()=>{if(tilesFailed) return;tilesFailed=true;note.hidden=false;
     note.innerHTML='Підкладка мапи тут не вантажиться. Повна мапа є на сайті: <a href="https://olehh3103.github.io/fjord-trip/#map-sec" target="_blank" rel="noopener">olehh3103.github.io/fjord-trip</a>';});
   mapLayer=L.layerGroup().addTo(map);
-  $("#mapf").innerHTML=`<button aria-pressed="true" data-mf="all">Усе</button><button aria-pressed="false" data-mf="day-1">Осло</button>`+
-    DAYS.filter(d=>dayNo(d.id)>=2&&dayNo(d.id)<=5).map(d=>`<button aria-pressed="false" data-mf="${d.id}">День ${dayNo(d.id)}</button>`).join("");
-  $("#legend").innerHTML=DAYS.filter(d=>dayNo(d.id)>=2&&dayNo(d.id)<=5).map(d=>`<span><i style="background:${DAYCOL[d.id]}"></i>День ${dayNo(d.id)}: ${esc(d.tab)}</span>`).join("")+'<span>🏠 ночівля</span><span>✈ аеропорт</span>';
+  $("#mapf").innerHTML=`<button aria-pressed="true" data-mf="all">Усе</button>`+
+    DAYS.map(d=>`<button aria-pressed="false" data-mf="${d.id}">День ${dayNo(d.id)}</button>`).join("");
+  $("#legend").innerHTML=DAYS.filter(d=>d.id!=="day-0").map(d=>`<span><i style="background:${DAYCOL[d.id]}"></i>День ${dayNo(d.id)}: ${esc(d.tab)}</span>`).join("")+'<span>🏠 ночівля</span><span>✈ аеропорт</span>';
   drawMap();
 }
 /* Trackpad pinch (ctrl+wheel in Chrome/Firefox/Edge, gesture events in Safari) and Ctrl/Cmd+wheel zoom the map, not the page.
@@ -634,11 +634,12 @@ function focusMap(id){
   if(!map) return;
   let ls=[];
   if(id==="all"){for(const k in groups) if(k!=="day-1"&&k!=="day-6") ls=ls.concat(groups[k])}
-  else if(id==="day-1") ls=(groups["day-1"]||[]).concat(groups["day-6"]||[]);
+  else if(id==="day-0") ls=(groups["day-0"]||[]).concat(groups["day-1"]||[]);  /* аеропорт + Осло */
+  else if(id==="day-6") ls=(groups["day-6"]||[]).concat(groups["day-0"]||[]);  /* музей + аеропорт */
   else ls=groups[id]||[];
   if(!ls.length) return;
   map.fitBounds(L.featureGroup(ls).getBounds(),{padding:[30,30],maxZoom:13});
-  document.querySelectorAll("#mapf button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mf===id||(id==="day-6"&&b.dataset.mf==="day-1")));
+  document.querySelectorAll("#mapf button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mf===id));
 }
 
 /* ======== BOOT ======== */
