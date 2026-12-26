@@ -191,8 +191,6 @@ footer a{color:var(--muted)}
 .dstrip button[aria-pressed="true"]{border-color:var(--fg);background:var(--fg);color:var(--bg)}
 .dstrip button[aria-pressed="true"] span{color:var(--bg)}
 .dstrip button:disabled{opacity:.35}
-.day-head ul.steps{margin:8px 0 0;padding-left:20px;color:var(--muted);font-size:15px;line-height:1.65;max-width:70ch}
-.day-head ul.steps b{color:var(--fg)}
 #bt td:last-child{white-space:nowrap}
 .reserve .in{position:relative}
 details.break{position:static}
@@ -362,7 +360,6 @@ for(const k in STAYS) STAYS[k].forEach(s=>s.photo=STAYIMG[s.id]);
 
 const DAYS=[
  {id:"day-0",ic:"✈️",tab:"Приліт",title:"Дорога в Осло",
-  textFn:()=>day0Text(),
   flights:"out"},
  {id:"day-1",ic:"🏛️",tab:"Осло",title:"Осло: фьорд, Віґеланд і сани",wx:"−3…+5°, на Голменколлені −5…0° і сніг",
   route:[R("Oslo Opera House","Frognerseteren",["Akershus Fortress","Vigeland Park"]),"Опера → Віґеланд → Голменколлен"],
@@ -444,14 +441,6 @@ const addD=(d,n)=>{const x=new Date(d+"T12:00");x.setDate(x.getDate()+n);return 
 function flightList(k){
   return FLIGHTS[k].map(f=>`<li class="${f.sure?"":"maybe"}"><b>${f.t}</b><span class="who">${esc(f.who)}</span><span class="muted">${esc(f.what)}${f.note?` · ${esc(f.note)}`:""}${f.u?` · <a href="${f.u}" target="_blank" rel="noopener">Kiwi ↗</a>`:""}</span></li>`).join("");
 }
-function day0Text(){
-  return `<ul class="steps">
-    <li>З аеропорту до Oslo S: вихід ~30 хв (без багажу), потяг 20–25 хв (Vy ~130 NOK, Flytoget ~230 NOK)</li>
-    <li>До дядька Стасі ще 15–30 хв, ночуємо там</li>
-    <li>Хто прилітає о 9:20, буде в місті <b>~10:20–10:50</b>; хто о 15:15, <b>~16:15–16:45</b></li>
-    <li>Світло до ~18:30, тож перші встигають погуляти центром</li>
-  </ul>`;
-}
 function tripStart(){return START}
 function stayCard(s,i,key){
   const chosen=S.stay[key]===i, id="stay-"+s.id;
@@ -472,7 +461,7 @@ function renderDays(){
   $("#days").innerHTML=DAYS.map((d,i)=>{
     let h=`<section class="day" id="${d.id}"><div class="day-head"><div>
       <div class="eyebrow">День ${i+1} · ${dt(addD(tripStart(),i))}</div><h2>${esc(d.title)}</h2>
-      ${d.textFn?d.textFn():d.text?`<p>${esc(d.text)}</p>`:""}</div>
+      ${d.text?`<p>${esc(d.text)}</p>`:""}</div>
       ${d.route?`<a class="btn" href="${d.route[0]}" target="_blank" rel="noopener">🗺 ${esc(d.route[1])}</a>`:""}</div>`;
     if(d.drive||d.wx) h+=`<div class="timeline">${d.drive?`<span class="chip">🚗 ${esc(d.drive)}</span>`:""}${d.wx?`<span class="chip">🌡 ${esc(d.wx)}</span>`:""}${i>0?`<button class="chip" data-mapday="${d.id}">📍 На мапі</button>`:""}</div>`;
     if(d.flights) h+=`<h3 class="row-title">Хто коли прилітає</h3><ul class="fl">${flightList("out")}</ul>`;
