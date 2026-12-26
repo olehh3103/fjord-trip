@@ -214,8 +214,20 @@ details.break .pop{right:0}
 .leaflet-control-attribution{font-size:10px}
 .pin{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--card);border:2px solid var(--fg);font-size:15px;box-shadow:var(--shadow)}
 .map-foot{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
-.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
-.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.todo{margin-top:16px;border:1px dashed var(--accent);border-radius:var(--r);padding:14px 16px;background:var(--card)}
+.todo h4{margin:0 0 6px;font-size:15px}
+.todo ul{list-style:none;margin:0;padding:0;color:var(--muted)}
+.todo li{position:relative;padding:4px 0 4px 26px}
+.todo li::before{content:"";position:absolute;left:0;top:8px;width:13px;height:13px;border:1.5px solid var(--muted);border-radius:4px}
+.day .after{margin:14px 0 0;font-size:15px}
+.carbox{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;align-items:center;border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:16px 18px}
+.carbox .pic{background:#fff;border-radius:12px;padding:10px;display:grid;place-items:center}
+.carbox .pic img{width:100%;max-height:150px;object-fit:contain;display:block}
+.carbox h4{margin:0;font-size:18px}
+.carbox p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.carbox .price{margin-top:8px;font-size:16px}
+.carbox .links{margin-top:10px}
+@media (max-width:640px){.carbox{grid-template-columns:1fr;gap:12px}}
 @media (max-width:760px){#map{height:340px}}
 </style>
 </head>
@@ -240,7 +252,7 @@ details.break .pop{right:0}
   <div class="title-row">
     <div>
       <h1>Норвегія на авто: Осло, фьорди, Берген</h1>
-      <div class="sub">11–17 березня, семеро друзів: Осло, зимові фьорди й Берген. На машинах 13–16 березня</div>
+      <div class="sub">11–17 березня, семеро друзів: зимові фьорди, Берген і Осло. На машинах 12–15 березня</div>
     </div>
   </div>
   <div class="chips">
@@ -251,10 +263,7 @@ details.break .pop{right:0}
       <div class="seg" role="group" aria-label="Вид мапи"><button data-tiles="topo" aria-pressed="true">Мапа</button><button data-tiles="sat" aria-pressed="false">Супутник</button></div></div>
       <div class="filters" id="mapf"></div></div>
     <div id="map"></div>
-    <div class="map-foot"><a class="btn primary" id="fullRoute" target="_blank" rel="noopener">🗺 Весь маршрут у Google Maps</a>
-      <p class="note" id="fullRouteNote" style="margin:0"></p></div>
-    <p class="note" style="margin-top:6px">Зум: щипок на тачпаді, Ctrl/⌘ + колесо або кнопки +/−.</p>
-    <div class="legend" id="legend"></div>
+    <div class="map-foot"><a class="btn primary" id="fullRoute" target="_blank" rel="noopener">🗺 Весь маршрут у Google Maps</a></div>
     <p class="note" id="mapnote" hidden></p>
   </section>
   <div id="days"></div>
@@ -281,7 +290,7 @@ details.break .pop{right:0}
 <script>
 /* ======== DATA ======== */
 const IMG={"akershus_fortress": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/14-09-02-oslo-RalfR-370.jpg/960px-14-09-02-oslo-RalfR-370.jpg", "aurlandsfjord": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/View_of_the_Aurlandsfjord%2C_Aurlandsvangen_and_Flam_from_below_the_Prest_Summit.jpg/960px-View_of_the_Aurlandsfjord%2C_Aurlandsvangen_and_Flam_from_below_the_Prest_Summit.jpg", "borgund_stave_church": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Borgund_Stave_Church_in_L%C3%A6rdalen%2C_2013_June.jpg/960px-Borgund_Stave_Church_in_L%C3%A6rdalen%2C_2013_June.jpg", "bryggen": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Bryggen%2C_Bergen%2C_Noruega%2C_2019-09-08%2C_DD_115-117_PAN.jpg/960px-Bryggen%2C_Bergen%2C_Noruega%2C_2019-09-08%2C_DD_115-117_PAN.jpg", "flam": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/Aurlandsfjorden_fr%C3%A5_Sn%C3%B8vegen.jpg/960px-Aurlandsfjorden_fr%C3%A5_Sn%C3%B8vegen.jpg", "flam_line": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Fl%C3%A5msbana.jpg/960px-Fl%C3%A5msbana.jpg", "floibanen": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/%22Die_einzige_Standseilbahn_Norwegens%22._07.jpg/960px-%22Die_einzige_Standseilbahn_Norwegens%22._07.jpg", "floyen": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/Fl%C3%B8yen_fjerde_sundagen_i_advent.jpg/960px-Fl%C3%B8yen_fjerde_sundagen_i_advent.jpg", "fram_museum": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/Fram_Museum_building%2C_February_2018.jpg/960px-Fram_Museum_building%2C_February_2018.jpg", "gudvangen": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/Gudvangen_kai.jpg/960px-Gudvangen_kai.jpg", "hardanger_bridge": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/Hardangerbrua_%2815028061131%29.png/960px-Hardangerbrua_%2815028061131%29.png", "hardangerfjord": "https://upload.wikimedia.org/wikipedia/commons/3/3d/Odda-Hardangerfjord.jpg", "hardangervidda": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9b/Hardangervidda.jpg/960px-Hardangervidda.jpg", "holmenkollbakken": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/Bakken2.jpg/960px-Bakken2.jpg", "latefossen": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Laatefossen_Odde.jpg", "laerdal_tunnel": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/L%C3%A6rdalstunnelen_Norway.JPG/960px-L%C3%A6rdalstunnelen_Norway.JPG", "laerdalsoyri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/P1000425Laerdal.JPG/960px-P1000425Laerdal.JPG", "norheimsund": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Norheimsund_i_Kvam.JPG/960px-Norheimsund_i_Kvam.JPG", "naeroyfjord": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Naer%C3%B8yfjorden.jpg/960px-Naer%C3%B8yfjorden.jpg", "oslo_opera_house": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Oslo_Opera_House_-_2025.jpg/960px-Oslo_Opera_House_-_2025.jpg", "stegastein": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/Stegastein_viewpoint_-_panoramio_%281%29.jpg/960px-Stegastein_viewpoint_-_panoramio_%281%29.jpg", "steinsdalsfossen": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Steinsdalsfossen.jpg/960px-Steinsdalsfossen.jpg", "tvindefossen": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Cascada_Tvindefossen.jpg/960px-Cascada_Tvindefossen.jpg", "ulriken": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Ulriken_-_panoramio.jpg/960px-Ulriken_-_panoramio.jpg", "voringsfossen": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Voringsfossen_waterfall_at_Eidfjord%2C_Norway.jpg/960px-Voringsfossen_waterfall_at_Eidfjord%2C_Norway.jpg", "frogner_park": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Vigeland_Sculpture_Park_-_Panoramic_view_towards_the_Monolith%2C_Oslo%2C_Norway.jpg/960px-Vigeland_Sculpture_Park_-_Panoramic_view_towards_the_Monolith%2C_Oslo%2C_Norway.jpg"};
-const STAYIMG={"29516796": "https://a0.muscache.com/im/pictures/8039aab5-7765-4d7a-91e8-770b1f0fc842.jpg?im_w=720", "1081042490774945659": "https://a0.muscache.com/im/pictures/hosting/Hosting-1081042490774945659/original/8939e742-5086-4267-a7e4-85599a776ee1.jpeg?im_w=720", "25534618": "https://a0.muscache.com/im/pictures/hosting/Hosting-25534618/original/f70311e3-42dc-46fb-85e9-bf7d5700481c.jpeg?im_w=720", "1768202606552241503": "https://a0.muscache.com/im/pictures/hosting/Hosting-1768202606552241503/original/f7ee0fe6-a04e-44cf-a893-231158fdc353.jpeg?im_w=720", "1130914807171082450": "https://a0.muscache.com/im/pictures/hosting/Hosting-U3RheVN1cHBseUxpc3Rpbmc6MTEzMDkxNDgwNzE3MTA4MjQ1MA%3D%3D/original/1792bd19-741e-42d0-b2b1-d087befad97d.jpeg?im_w=720", "1499353899384096029": "https://a0.muscache.com/im/pictures/hosting/Hosting-1499353899384096029/original/3bf90e2d-a063-471d-a67c-809049de13f2.jpeg?im_w=720", "1733302366353165919": "https://a0.muscache.com/im/pictures/hosting/Hosting-1733302366353165919/original/42d1aeac-d283-4cf1-94e6-7b69cc527b35.jpeg?im_w=720", "1365078784028774501": "https://a0.muscache.com/im/pictures/hosting/Hosting-1365078784028774501/original/ed090185-e08d-4f69-b5dc-1b3c1115a050.png?im_w=720", "1685752013781970399": "https://a0.muscache.com/im/pictures/hosting/Hosting-1685752013781970399/original/f046d7ba-22d5-4795-8a61-b741093d1322.jpeg?im_w=720"};
+const STAYIMG={"929762927137128283": "https://a0.muscache.com/im/pictures/8f8a228a-6fdb-4180-b864-0165970d9c29.jpg?im_w=720", "1735516928876351662": "https://a0.muscache.com/im/pictures/hosting/Hosting-1735516928876351662/original/e52fa956-2c93-4bf7-9034-bbce08cf6299.jpeg?im_w=720", "29516796": "https://a0.muscache.com/im/pictures/8039aab5-7765-4d7a-91e8-770b1f0fc842.jpg?im_w=720", "1081042490774945659": "https://a0.muscache.com/im/pictures/hosting/Hosting-1081042490774945659/original/8939e742-5086-4267-a7e4-85599a776ee1.jpeg?im_w=720", "25534618": "https://a0.muscache.com/im/pictures/hosting/Hosting-25534618/original/f70311e3-42dc-46fb-85e9-bf7d5700481c.jpeg?im_w=720", "1768202606552241503": "https://a0.muscache.com/im/pictures/hosting/Hosting-1768202606552241503/original/f7ee0fe6-a04e-44cf-a893-231158fdc353.jpeg?im_w=720", "1130914807171082450": "https://a0.muscache.com/im/pictures/hosting/Hosting-U3RheVN1cHBseUxpc3Rpbmc6MTEzMDkxNDgwNzE3MTA4MjQ1MA%3D%3D/original/1792bd19-741e-42d0-b2b1-d087befad97d.jpeg?im_w=720", "1499353899384096029": "https://a0.muscache.com/im/pictures/hosting/Hosting-1499353899384096029/original/3bf90e2d-a063-471d-a67c-809049de13f2.jpeg?im_w=720", "1733302366353165919": "https://a0.muscache.com/im/pictures/hosting/Hosting-1733302366353165919/original/42d1aeac-d283-4cf1-94e6-7b69cc527b35.jpeg?im_w=720", "1365078784028774501": "https://a0.muscache.com/im/pictures/hosting/Hosting-1365078784028774501/original/ed090185-e08d-4f69-b5dc-1b3c1115a050.png?im_w=720", "1685752013781970399": "https://a0.muscache.com/im/pictures/hosting/Hosting-1685752013781970399/original/f046d7ba-22d5-4795-8a61-b741093d1322.jpeg?im_w=720"};
 const NOK=1/10.65, UAH=1/48;
 const W=f=>"https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(f.replace(/ /g,"_"));
 const M=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
@@ -316,42 +325,46 @@ const P={ /* local photos, each with its Commons source */
  vidda:["hardangervidda","Hardangervidda.jpg"]
 };
 
-/* Хто коли летить (зі слів друзів, 26.12.2026). sure:false = ще не куплено або рейс невідомий */
+/* Хто коли летить (зі слів друзів, 26.12.2026). sure:false = ще не куплено або рейс невідомий.
+   Двоє без рейсів: імена з опитування про дати, сьомого ще уточнюємо. */
 const FLIGHTS={
  out:[{t:"09:20",what:"приліт в Осло (OSL)",who:"Рокса, Марко",sure:true},
-      {t:"12:55 → 15:15",what:"Краків → Осло (OSL), Wizz Air W62033",who:"Олег, Марічка",sure:true},
-      {t:"12:55",what:"виліт з Польщі в Осло (OSL)",who:"Христя",sure:true},
-      {t:"?",what:"рейси ще невідомі",who:"ще двоє друзів",sure:false}],
+      {t:"12:55 → 15:15",what:"Краків → Осло (OSL), Wizz Air W62033",who:"Олег, Марічка, Христя",sure:true},
+      {t:"?",what:"рейс ще невідомий",who:"Стася",sure:false},
+      {t:"?",what:"уточнюємо, хто з них їде; рейс ще невідомий",who:"Дмитро або Назар",sure:false}],
  back:[{t:"10:00",what:"виліт з Осло (OSL)",who:"Христя",sure:true},
       {t:"18:00",what:"виліт з Осло (OSL)",who:"Рокса",sure:true},
-      {t:"18:00 → 19:35",what:"Осло (OSL) → Гданськ, Wizz Air W61786, 27 € з людини",who:"Олег, Марічка",sure:false,note:"поки варіант",u:"https://kiwi.com/u/qr6ukskz2p"},
-      {t:"17.03",what:"рейс ще невідомий",who:"Марко",sure:false},
-      {t:"?",what:"рейси ще невідомі",who:"ще двоє друзів",sure:false}]
+      {t:"18:00 → 19:35",what:"ще не куплено, приглядаються до Осло (OSL) → Гданськ, Wizz Air W61786, 27 € з людини",who:"Олег, Марічка",sure:false,u:"https://kiwi.com/u/qr6ukskz2p"},
+      {t:"?",what:"летить 17 березня, рейс ще невідомий",who:"Марко",sure:false},
+      {t:"?",what:"рейс ще невідомий",who:"Стася",sure:false},
+      {t:"?",what:"уточнюємо, хто з них їде; рейс ще невідомий",who:"Дмитро або Назар",sure:false}]
 };
-const START="2027-03-11", FLY_OUT=35, FLY_BACK=27;   /* € з людини: туди середнє з куплених, назад варіант до Гданська */
+/* Авто, яке зараз на прикметі. Змінюється тут, картка на дні 2 і бюджет оновляться самі. price — € за одне авто за всі дні */
+const CAR={name:"Volkswagen ID.4",sup:"Thrifty",place:"Oslo S, центр",when:"пт 12 березня, 11:00 → пн 15 березня, 20:00",seats:5,price:209.08,age:22,price25:160.15,km:800,over:0.25,checked:"26.12.2026",img:"https://www.discovercars.com/images/car/8843/296.png",url:"https://www.discovercars.com/search/044a3896-7e2f-40cd-80c9-c0a39a57dff6?sq=eyJQaWNrdXBMb2NhdGlvbklkIjozODMsIkRyb3BPZmZMb2NhdGlvbklkIjozODMsIlBpY2t1cERhdGVUaW1lIjoiMjAyNy0wMy0xMlQxMTowMDowMCIsIkRyb3BPZmZEYXRlVGltZSI6IjIwMjctMDMtMTVUMjA6MDA6MDAiLCJSZXNpZGVuY2VDb3VudHJ5IjoiSVQiLCJEcml2ZXJBZ2UiOjIyLCJIYXNoIjoiIn0%3D&searchVersion=2"};
+const TRIP_KM=977, START="2027-03-11", FLY_OUT=35, FLY_BACK=27;   /* € з людини: туди середнє з куплених, назад варіант до Гданська */
 
-const ROUTES={"d2":{"km":267,"h":4.5,"line":[[59.914,10.753],[59.907,10.741],[59.921,10.674],[59.89,10.51],[59.92,10.473],[59.948,10.38],[60.008,10.272],[60.049,10.278],[60.062,10.308],[60.079,10.285],[60.135,10.274],[60.151,10.221],[60.176,10.206],[60.202,10.127],[60.208,9.983],[60.228,9.969],[60.257,9.888],[60.267,9.789],[60.289,9.742],[60.289,9.688],[60.37,9.639],[60.381,9.614],[60.398,9.501],[60.439,9.446],[60.422,9.379],[60.429,9.319],[60.445,9.31],[60.473,9.223],[60.487,9.221],[60.49,9.18],[60.531,9.158],[60.622,9.056],[60.655,9.055],[60.699,9.012],[60.701,8.923],[60.746,8.87],[60.81,8.668],[60.859,8.596],[60.865,8.517],[60.879,8.486],[60.867,8.375],[60.891,8.337],[60.9,8.248],[60.937,8.179],[61.001,8.133],[61.012,8.066],[61.048,7.978],[61.074,7.956],[61.069,7.915],[61.079,7.845],[61.047,7.813],[61.033,7.798],[61.047,7.788],[61.057,7.672]]},"d3":{"km":105,"h":2.1,"line":[[61.057,7.672],[61.058,7.658],[61.046,7.624],[61.054,7.569],[61.054,7.533],[61.058,7.518],[61.069,7.501],[61.097,7.517],[61.101,7.507],[61.095,7.487],[61.098,7.473],[61.099,7.481],[61.095,7.487],[61.101,7.508],[61.097,7.517],[61.093,7.517],[61.074,7.501],[61.065,7.505],[61.061,7.495],[61.031,7.472],[61.006,7.443],[60.983,7.402],[60.898,7.213],[60.907,7.19],[60.923,7.204],[60.909,7.203],[60.923,7.204],[60.904,7.187],[60.903,7.173],[60.89,7.157],[60.882,7.155],[60.876,7.145],[60.867,7.142],[60.864,7.129],[60.858,7.12],[60.86,7.104],[60.863,7.114],[60.86,7.104],[60.868,7.115],[60.879,7.104],[60.9,7.063],[60.892,7.051],[60.879,6.843],[60.863,6.817],[60.856,6.779],[60.857,6.763],[60.845,6.728],[60.84,6.698],[60.842,6.687],[60.836,6.684],[60.831,6.678],[60.825,6.688],[60.814,6.686],[60.808,6.673],[60.804,6.641]]},"d4":{"km":149,"h":2.8,"line":[[60.804,6.641],[60.782,6.581],[60.783,6.556],[60.793,6.541],[60.792,6.508],[60.784,6.489],[60.776,6.484],[60.75,6.501],[60.743,6.49],[60.724,6.491],[60.733,6.489],[60.728,6.483],[60.722,6.474],[60.733,6.489],[60.709,6.485],[60.662,6.437],[60.642,6.436],[60.615,6.362],[60.637,6.24],[60.633,6.22],[60.639,6.197],[60.638,6.172],[60.647,6.146],[60.647,6.068],[60.64,6.049],[60.647,6.011],[60.645,5.977],[60.637,5.968],[60.634,5.93],[60.612,5.833],[60.587,5.817],[60.579,5.776],[60.562,5.76],[60.543,5.723],[60.509,5.725],[60.47,5.747],[60.456,5.735],[60.452,5.696],[60.456,5.675],[60.443,5.636],[60.424,5.632],[60.428,5.582],[60.422,5.557],[60.424,5.502],[60.417,5.465],[60.455,5.442],[60.46,5.427],[60.459,5.387],[60.477,5.353],[60.478,5.339],[60.46,5.319],[60.439,5.325],[60.426,5.304],[60.414,5.322],[60.401,5.315],[60.397,5.324],[60.391,5.317],[60.387,5.333],[60.363,5.343],[60.321,5.337],[60.295,5.382]]},"d5":{"km":456,"h":7.7,"line":[[60.295,5.382],[60.314,5.355],[60.344,5.404],[60.353,5.45],[60.417,5.465],[60.424,5.632],[60.443,5.636],[60.456,5.675],[60.456,5.736],[60.47,5.747],[60.543,5.723],[60.579,5.776],[60.587,5.817],[60.612,5.833],[60.645,5.978],[60.647,6.146],[60.613,6.355],[60.642,6.432],[60.629,6.526],[60.594,6.57],[60.571,6.68],[60.574,6.72],[60.541,6.721],[60.476,6.833],[60.466,6.829],[60.48,7.017],[60.457,7.092],[60.425,7.111],[60.416,7.151],[60.427,7.244],[60.412,7.266],[60.412,7.351],[60.386,7.392],[60.368,7.509],[60.377,7.565],[60.413,7.65],[60.44,7.814],[60.47,7.814],[60.496,7.873],[60.514,7.856],[60.503,7.906],[60.505,8.012],[60.493,8.06],[60.53,8.147],[60.53,8.2],[60.53,8.235],[60.488,8.249],[60.459,8.365],[60.491,8.533],[60.464,8.595],[60.452,8.729],[60.458,8.793],[60.481,8.803],[60.504,8.887],[60.535,8.926],[60.563,8.996],[60.556,9.06],[60.571,9.113],[60.493,9.174],[60.487,9.221],[60.473,9.223],[60.445,9.31],[60.43,9.318],[60.422,9.379],[60.439,9.446],[60.397,9.501],[60.386,9.543],[60.388,9.594],[60.371,9.637],[60.289,9.687],[60.289,9.742],[60.268,9.788],[60.257,9.888],[60.228,9.969],[60.208,9.983],[60.202,10.127],[60.176,10.207],[60.151,10.221],[60.135,10.274],[60.079,10.285],[60.062,10.308],[60.049,10.278],[60.008,10.272],[59.948,10.38],[59.919,10.472],[59.89,10.508],[59.921,10.674],[59.905,10.742],[59.914,10.753]]}};
+const ROUTES={"air":{"km":52,"line":[[60.201,11.102],[60.199,11.114],[60.189,11.109],[60.185,11.093],[60.177,11.096],[60.169,11.107],[60.166,11.13],[60.159,11.148],[60.147,11.15],[60.127,11.165],[60.104,11.143],[60.068,11.154],[60.052,11.14],[60.036,11.104],[60.028,11.094],[60.023,11.072],[60.014,11.065],[60.007,11.05],[59.989,11.028],[59.983,10.999],[59.966,10.985],[59.947,10.941],[59.94,10.934],[59.939,10.898],[59.927,10.858],[59.923,10.829],[59.899,10.769],[59.902,10.76],[59.909,10.763],[59.912,10.753]]},"d2":{"km":267,"h":4.5,"line":[[59.914,10.753],[59.907,10.741],[59.921,10.674],[59.89,10.51],[59.92,10.473],[59.948,10.38],[60.008,10.272],[60.049,10.278],[60.062,10.308],[60.079,10.285],[60.135,10.274],[60.151,10.221],[60.176,10.206],[60.202,10.127],[60.208,9.983],[60.228,9.969],[60.257,9.888],[60.267,9.789],[60.289,9.742],[60.289,9.688],[60.37,9.639],[60.381,9.614],[60.398,9.501],[60.439,9.446],[60.422,9.379],[60.429,9.319],[60.445,9.31],[60.473,9.223],[60.487,9.221],[60.49,9.18],[60.531,9.158],[60.622,9.056],[60.655,9.055],[60.699,9.012],[60.701,8.923],[60.746,8.87],[60.81,8.668],[60.859,8.596],[60.865,8.517],[60.879,8.486],[60.867,8.375],[60.891,8.337],[60.9,8.248],[60.937,8.179],[61.001,8.133],[61.012,8.066],[61.048,7.978],[61.074,7.956],[61.069,7.915],[61.079,7.845],[61.047,7.813],[61.033,7.798],[61.047,7.788],[61.057,7.672]]},"d3":{"km":105,"h":2.1,"line":[[61.057,7.672],[61.058,7.658],[61.046,7.624],[61.054,7.569],[61.054,7.533],[61.058,7.518],[61.069,7.501],[61.097,7.517],[61.101,7.507],[61.095,7.487],[61.098,7.473],[61.099,7.481],[61.095,7.487],[61.101,7.508],[61.097,7.517],[61.093,7.517],[61.074,7.501],[61.065,7.505],[61.061,7.495],[61.031,7.472],[61.006,7.443],[60.983,7.402],[60.898,7.213],[60.907,7.19],[60.923,7.204],[60.909,7.203],[60.923,7.204],[60.904,7.187],[60.903,7.173],[60.89,7.157],[60.882,7.155],[60.876,7.145],[60.867,7.142],[60.864,7.129],[60.858,7.12],[60.86,7.104],[60.863,7.114],[60.86,7.104],[60.868,7.115],[60.879,7.104],[60.9,7.063],[60.892,7.051],[60.879,6.843],[60.863,6.817],[60.856,6.779],[60.857,6.763],[60.845,6.728],[60.84,6.698],[60.842,6.687],[60.836,6.684],[60.831,6.678],[60.825,6.688],[60.814,6.686],[60.808,6.673],[60.804,6.641]]},"d4":{"km":149,"h":2.8,"line":[[60.804,6.641],[60.782,6.581],[60.783,6.556],[60.793,6.541],[60.792,6.508],[60.784,6.489],[60.776,6.484],[60.75,6.501],[60.743,6.49],[60.724,6.491],[60.733,6.489],[60.728,6.483],[60.722,6.474],[60.733,6.489],[60.709,6.485],[60.662,6.437],[60.642,6.436],[60.615,6.362],[60.637,6.24],[60.633,6.22],[60.639,6.197],[60.638,6.172],[60.647,6.146],[60.647,6.068],[60.64,6.049],[60.647,6.011],[60.645,5.977],[60.637,5.968],[60.634,5.93],[60.612,5.833],[60.587,5.817],[60.579,5.776],[60.562,5.76],[60.543,5.723],[60.509,5.725],[60.47,5.747],[60.456,5.735],[60.452,5.696],[60.456,5.675],[60.443,5.636],[60.424,5.632],[60.428,5.582],[60.422,5.557],[60.424,5.502],[60.417,5.465],[60.455,5.442],[60.46,5.427],[60.459,5.387],[60.477,5.353],[60.478,5.339],[60.46,5.319],[60.439,5.325],[60.426,5.304],[60.414,5.322],[60.401,5.315],[60.397,5.324],[60.391,5.317],[60.387,5.333],[60.363,5.343],[60.321,5.337],[60.295,5.382]]},"d5":{"km":456,"h":7.7,"line":[[60.295,5.382],[60.314,5.355],[60.344,5.404],[60.353,5.45],[60.417,5.465],[60.424,5.632],[60.443,5.636],[60.456,5.675],[60.456,5.736],[60.47,5.747],[60.543,5.723],[60.579,5.776],[60.587,5.817],[60.612,5.833],[60.645,5.978],[60.647,6.146],[60.613,6.355],[60.642,6.432],[60.629,6.526],[60.594,6.57],[60.571,6.68],[60.574,6.72],[60.541,6.721],[60.476,6.833],[60.466,6.829],[60.48,7.017],[60.457,7.092],[60.425,7.111],[60.416,7.151],[60.427,7.244],[60.412,7.266],[60.412,7.351],[60.386,7.392],[60.368,7.509],[60.377,7.565],[60.413,7.65],[60.44,7.814],[60.47,7.814],[60.496,7.873],[60.514,7.856],[60.503,7.906],[60.505,8.012],[60.493,8.06],[60.53,8.147],[60.53,8.2],[60.53,8.235],[60.488,8.249],[60.459,8.365],[60.491,8.533],[60.464,8.595],[60.452,8.729],[60.458,8.793],[60.481,8.803],[60.504,8.887],[60.535,8.926],[60.563,8.996],[60.556,9.06],[60.571,9.113],[60.493,9.174],[60.487,9.221],[60.473,9.223],[60.445,9.31],[60.43,9.318],[60.422,9.379],[60.439,9.446],[60.397,9.501],[60.386,9.543],[60.388,9.594],[60.371,9.637],[60.289,9.687],[60.289,9.742],[60.268,9.788],[60.257,9.888],[60.228,9.969],[60.208,9.983],[60.202,10.127],[60.176,10.207],[60.151,10.221],[60.135,10.274],[60.079,10.285],[60.062,10.308],[60.049,10.278],[60.008,10.272],[59.948,10.38],[59.919,10.472],[59.89,10.508],[59.921,10.674],[59.905,10.742],[59.914,10.753]]}};
 const COORDS={opera:[59.9075,10.7531],akershus:[59.9073,10.7368],fram:[59.903,10.699],vigeland:[59.927,10.7006],holmen:[59.9638,10.6676],
  borgund:[61.0472,7.8122],laerdal:[61.0991,7.481],stegastein:[60.9081,7.2075],flamline:[60.8628,7.1137],naeroy:[60.925,6.92],gudvangen:[60.8794,6.8424],
  tvinde:[60.7275,6.4846],bridge:[60.4747,6.8286],voring:[60.4285,7.2465],steinsdal:[60.3758,6.1219],late:[59.9497,6.5838],
  bryggen:[60.3972,5.3243],floibanen:[60.3962,5.3285],floyen:[60.3945,5.3431],ulriken:[60.3783,5.3866],vidda:[60.42,7.65]};
 const AIRPORTS={OSL:[60.1976,11.1004,"Ґардермуен"],BGO:[60.2934,5.2181,"Берген, Флесланн"]};
-const DAYCOL={"day-0":"#8a8f98","day-1":"#7c5cff","day-2":"#e0435e","day-3":"#f08a24","day-4":"#2a7de1","day-5":"#1f9d6b","day-6":"#6b7280"};
+const DAYCOL={"day-0":"#12b5cb","day-1":"#e0435e","day-2":"#f08a24","day-3":"#2a7de1","day-4":"#1f9d6b","day-5":"#7c5cff","day-6":"#d6a400"};
 /* STAYS_START */
 const STAYS={
  N2:[
   {id:"29516796",name:"Cabin B",place:"Борґунд",lat:61.05704,lng:7.67147,bedrooms:4,beds:8,rating:"4.93 (152)",priceUah:14891,url:"https://www.airbnb.com/rooms/29516796",why:"біля церкви, камін",badge:"Наш вибір"},
-  {id:"1081042490774945659",name:"New cabin at Tyin Filefjell",place:"Філефьєлл, E16",lat:61.1774,lng:8.219,bedrooms:4,beds:6,rating:"5.0 (7)",priceUah:17373,url:"https://www.airbnb.com/rooms/1081042490774945659",why:"нова хата в горах"},
+  {id:"1081042490774945659",name:"New cabin at Tyin Filefjell",place:"Філефьєлл, E16",lat:61.1774,lng:8.219,bedrooms:4,beds:6,rating:"5.0 (7)",priceUah:17373,url:"https://www.airbnb.com/rooms/1081042490774945659",why:"нова хата в горах",badge:"❤ Подобається Олегу"},
   {id:"1130914807171082450",name:"Hellandbui in Øyrgata",place:"Лердалсойрі",lat:61.09852,lng:7.4783,bedrooms:4,beds:6,rating:"4.82 (50)",priceUah:30480,url:"https://www.airbnb.com/rooms/1130914807171082450",why:"старе місто, 2 ванні",badge:"Атмосферно"}
  ],
  N3:[
   {id:"25534618",name:"House with stunning views and EV charger",place:"Оппгейм, Восс",lat:60.80338,lng:6.64053,bedrooms:2,beds:7,rating:"4.87 (849)",priceUah:9815,url:"https://www.airbnb.com/rooms/25534618",why:"озеро, камін, зарядка для авто",badge:"Наш вибір"},
-  {id:"1768202606552241503",name:"Vetleflaten 17",place:"Восс",lat:60.628,lng:6.4374,bedrooms:3,beds:5,rating:"4.76 (17)",priceUah:9160,url:"https://www.airbnb.com/rooms/1768202606552241503",why:"найдешевше"},
-  {id:"1499353899384096029",name:"Panoramic Views over Voss",place:"Восс",lat:60.63212,lng:6.47528,bedrooms:4,beds:5,rating:"4.85 (34)",priceUah:15270,url:"https://www.airbnb.com/rooms/1499353899384096029",why:"до 11 людей, 2 ванні",badge:"Вид"}
+  {id:"929762927137128283",name:"Dyrvedalen Farmhouse",place:"Восс",lat:60.6401,lng:6.3153,bedrooms:4,beds:4,rating:"4.95 (91)",priceUah:10144,url:"https://www.airbnb.com/rooms/929762927137128283",why:"фермерський будинок у долині"},
+  {id:"1735516928876351662",name:"Your Home in Voss",place:"Восс",lat:60.6295,lng:6.4237,bedrooms:5,beds:5,rating:"4.86 (21)",priceUah:12680,url:"https://www.airbnb.com/rooms/1735516928876351662",why:"щойно після ремонту"}
  ],
  N4:[
   {id:"1733302366353165919",name:"Spacious Bergen House with Mountain Views",place:"Фана, Берген",lat:60.2953,lng:5.3823,bedrooms:4,beds:8,rating:"5.0 (3)",priceUah:14665,url:"https://www.airbnb.com/rooms/1733302366353165919",why:"вид на гори, 2 ванні",badge:"Наш вибір"},
-  {id:"1365078784028774501",name:"Magnificent detached house",place:"Ейґарден, біля Бергена",lat:60.3493,lng:5.109,bedrooms:5,beds:5,rating:"new",priceUah:11326,url:"https://www.airbnb.com/rooms/1365078784028774501",why:"найдешевше, відгуків ще немає"},
+  {id:"1365078784028774501",name:"Magnificent detached house",place:"Ейґарден, біля Бергена",lat:60.3493,lng:5.109,bedrooms:5,beds:5,rating:"new",priceUah:11552,url:"https://www.airbnb.com/rooms/1365078784028774501",why:"найдешевше, відгуків ще немає"},
   {id:"1685752013781970399",name:"Toppevegen 11",place:"Осане, Берген",lat:60.4864,lng:5.2757,bedrooms:4,beds:5,rating:"5.0 (5)",priceUah:15568,url:"https://www.airbnb.com/rooms/1685752013781970399",why:"північ Бергена"}
  ]
 };
@@ -359,31 +372,26 @@ for(const k in STAYS) STAYS[k].forEach(s=>s.photo=STAYIMG[s.id]);
 /* STAYS_END */
 
 const DAYS=[
- {id:"day-0",ic:"✈️",tab:"Приліт",title:"Дорога в Осло",
-  flights:"out"},
- {id:"day-1",ic:"🏛️",tab:"Осло",title:"Осло: фьорд, Віґеланд і сани",wx:"−3…+5°, на Голменколлені −5…0° і сніг",
-  route:[R("Oslo Opera House","Frognerseteren",["Akershus Fortress","Vigeland Park"]),"Опера → Віґеланд → Голменколлен"],
-  places:[["opera","Дах Опери","Ходиш по даху, як по льодовику","Oslo Opera House"],
-          ["akershus","Фортеця Акерсгус","Вид на Осло-фьорд","Akershus Fortress"],
-          ["vigeland","Парк Віґеланда","200+ скульптур, безкоштовно","Vigeland Park"],
-          ["holmen","Голменколлен","Трамплін, а поруч 2 км санної траси Korketrekkeren","Holmenkollbakken"]],
-  tip:"Метро лінії 1 до Frognerseteren, там сани в прокат, якщо є сніг. Увечері плавуча сауна на фьорді (KOK або Oslo Badstuforening)."},
- {id:"day-2",ic:"⛪",tab:"Лердал",title:"Осло → Борґунд → Лердал",drive:"~4 год 30 хв · 267 км",wx:"Перевал Філефьєлл (~1000 м): −8…0°, іноді колона",
+ {id:"day-0",ic:"✈️",tab:"Приліт",title:"Прилітаємо в Осло",flights:true,
+  after:"Після прильоту всі їдемо до дядька Стасі.",
+  todo:["Дізнатися адресу, де живе дядько Стасі"]},
+ {id:"day-1",ic:"⛪",tab:"Лердал",title:"Осло → Борґунд → Лердал",drive:"~4 год 30 хв · 267 км",wx:"Перевал Філефьєлл (~1000 м): −8…0°, іноді колона",
   route:[R("Oslo Central Station","Lærdalsøyri",["Borgund Stave Church"]),"Маршрут у Google Maps"],
-  text:"Зранку беремо авто в центрі Осло й їдемо E16, яка відкрита цілий рік.",
+  text:"Об 11:00 беремо авто в центрі Осло й їдемо E16, яка відкрита цілий рік.",
   places:[["borgund","Церква Борґунд","Дерев'яна церква 1180 року","Borgund Stave Church"],
           ["laerdal","Старий Лердалсойрі","Дерев'яне містечко XVIII ст.","Lærdalsøyri"]],
-  stays:"N2",car:true},
- {id:"day-3",ic:"🚂",tab:"Флом",title:"Stegastein, Flåmsbana, Нерейфьорд",drive:"~2 год · 105 км",wx:"Лердал і Флом −2…+6°, найсухіше місце регіону",
+  stays:"N2",car:true,
+  tip:"Зимова гума в прокаті стоїть стандартно. Перед виїздом дивимось vegvesen.no: на перевалах іноді пускають колоною."},
+ {id:"day-2",ic:"🚂",tab:"Флом",title:"Stegastein, Flåmsbana, Нерейфьорд",drive:"~2 год · 105 км",wx:"Лердал і Флом −2…+6°, найсухіше місце регіону",
   route:[R("Lærdalsøyri","Voss",["Stegastein","Flåm","Gudvangen"]),"Маршрут у Google Maps"],
   timeline:[["09:30","Stegastein, 650 м над фьордом"],["11:45","Flåmsbana туди-назад, у Фломі ~14:05"],["14:45","Круїз Флом → Гудванген, 2 год"],["17:00","Їдемо ночувати біля Восса"]],
   places:[["stegastein","Stegastein","Майданчик над Аурланд-фьордом","Stegastein viewpoint"],
           ["flamline","Flåmsbana","Залізниця з перепадом 863 м · ~530 NOK","Flåm Railway"],
           ["naeroy","Нерейфьорд","Фьорд ЮНЕСКО · круїз ~610 NOK","Nærøyfjord"],
           ["gudvangen","Гудванген","Тут фьорд найвужчий","Gudvangen"]],
-  tip:"Поки всі пливуть, двоє водіїв за 20 хв переганяють авто з Флома в Гудванген. Це неділя, тож розклад потяга й круїзу перевіряємо перед купівлею квитків.",
+  tip:"Поки всі пливуть, двоє водіїв за 20 хв переганяють авто з Флома в Гудванген. Розклад потяга й круїзу ще раз перевіряємо перед купівлею квитків.",
   stays:"N3"},
- {id:"day-4",ic:"🏘️",tab:"Берген",title:"Tvindefossen і Берген",drive:"~2 год 50 хв · 149 км",wx:"+2…+8°, дощ ~19 днів з 31",
+ {id:"day-3",ic:"🏘️",tab:"Берген",title:"Tvindefossen і Берген",drive:"~2 год 50 хв · 149 км",wx:"+2…+8°, дощ ~19 днів з 31",
   route:[R("Voss","Bryggen Bergen",["Tvindefossen"]),"Маршрут у Google Maps"],
   places:[["tvinde","Tvindefossen","110 м, просто біля E16","Tvindefossen"],
           ["bryggen","Брюгген","Ганзейська набережна, ЮНЕСКО","Bryggen Bergen"],
@@ -391,27 +399,34 @@ const DAYS=[
           ["floyen","Fløyen","Вид на все місто","Fløyen"]],
   tip:"У Бергені дощ майже через день: беріть дощовики, парасолі вітер ламає.",
   stays:"N4"},
- {id:"day-5",ic:"💦",tab:"Назад в Осло",title:"Берген → Гардангер → Осло",drive:"~7 год 45 хв · 456 км, плюс зупинки й зарядка",wx:"Плато Гардангервідда (1250 м): −10…−2°, вітер",
+ {id:"day-4",ic:"💦",tab:"Назад в Осло",title:"Берген → Гардангер → Осло",drive:"~7 год 45 хв · 456 км, плюс зупинки й зарядка",wx:"Плато Гардангервідда (1250 м): −10…−2°, вітер",
   route:[R("Bergen","Oslo Central Station",["Hardanger Bridge","Vøringsfossen","Geilo"]),"Берген → Осло через Гардангервідду"],
-  text:"Довгий день: виїжджаємо о 7:00, щоб увечері здати авто в Осло. Якщо плато Гардангервідда (Rv7) закрите, їдемо E16 через Лердал, ~475 км.",
+  text:"Довгий день: виїжджаємо о 7:00, щоб до 20:00 здати авто в Осло. Якщо плато Гардангервідда (Rv7) закрите, їдемо E16 через Лердал, ~475 км.",
   places:[["bridge","Гардангер-брю","Міст 1,3 км над фьордом","Hardanger Bridge"],
           ["voring","Vøringsfossen","182 м, просто біля дороги Rv7","Vøringsfossen"],
           ["vidda","Гардангервідда","Найбільше плато Європи, сніг до горизонту","Hardangervidda"]],
   tip:"Зранку дивимось vegvesen.no: у березні плато іноді закривають або пускають колоною."},
- {id:"day-6",ic:"🏁",tab:"Додому",title:"Летимо додому",wx:"Осло −3…+5°",
-  text:"Хто летить о 18:00, має вільний ранок в Осло. В аеропорту треба бути до 16:00, потяг з Oslo S іде 20–25 хв.",
-  places:[["fram","Музей Fram","Справжній полярний корабель, встигнути можна до обіду","Fram Museum Oslo"]],
-  ret:true}
+ {id:"day-5",ic:"🏛️",tab:"Осло",title:"Досліджуємо Осло",wx:"−3…+5°, на Голменколлені −5…0° і сніг",
+  route:[R("Oslo Opera House","Frognerseteren",["Akershus Fortress","Vigeland Park"]),"Опера → Віґеланд → Голменколлен"],
+  places:[["opera","Дах Опери","Ходиш по даху, як по льодовику","Oslo Opera House"],
+          ["akershus","Фортеця Акерсгус","Вид на Осло-фьорд","Akershus Fortress"],
+          ["vigeland","Парк Віґеланда","200+ скульптур, безкоштовно","Vigeland Park"],
+          ["holmen","Голменколлен","Трамплін, а поруч 2 км санної траси Korketrekkeren","Holmenkollbakken"],
+          ["fram","Музей Fram","Справжній полярний корабель","Fram Museum Oslo"]],
+  todo:["Христя: накидати більше ідей, що подивитись в Осло"]},
+ {id:"day-6",ic:"🏁",tab:"Додому",title:"Повертаємось додому",wx:"Осло −3…+5°",ret:true}
 ];
 
 const WX=[["Осло",-3,5],["Лердал",-2,6],["Восс",-4,4],["Гардангер",0,7],["Берген",1,8],["Перевали",-10,-2]];
 /* ======== STATE ======== */
 const S={ppl:7,stay:{N2:0,N3:0,N4:0},fav:{}};
-/* v3: нові дати й житло, зі старої версії беремо лише «обране» */
-try{const s=JSON.parse(localStorage.getItem("fjord-trip-v3")||"null");
+/* v4: авто з 12 березня, у Воссі інші будинки. Зі старої версії беремо людей, «обране» й вибір житла, крім заміненого */
+try{const s=JSON.parse(localStorage.getItem("fjord-trip-v4")||"null");
   if(s){S.ppl=s.ppl||7;Object.assign(S.stay,s.stay);S.fav=s.fav||{}}
-  else S.fav=(JSON.parse(localStorage.getItem("fjord-trip-v2")||"{}")).fav||{}}catch(e){}
-const save=()=>{try{localStorage.setItem("fjord-trip-v3",JSON.stringify(S))}catch(e){}};
+  else{const o=JSON.parse(localStorage.getItem("fjord-trip-v3")||"null");
+    if(o){S.ppl=o.ppl||7;S.fav=o.fav||{};if(o.stay){S.stay.N2=o.stay.N2||0;S.stay.N4=o.stay.N4||0}}
+    else S.fav=(JSON.parse(localStorage.getItem("fjord-trip-v2")||"{}")).fav||{}}}catch(e){}
+const save=()=>{try{localStorage.setItem("fjord-trip-v4",JSON.stringify(S))}catch(e){}};
 
 /* ======== HELPERS ======== */
 const $=s=>document.querySelector(s);
@@ -438,9 +453,10 @@ function renderCats(){
   $("#cats").innerHTML=DAYS.map((d,i)=>`<button class="cat" role="tab" data-go="${d.id}" aria-selected="${i===0}"><span class="ic">${d.ic}</span>День ${i+1}</button>`).join("");
 }
 const addD=(d,n)=>{const x=new Date(d+"T12:00");x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
-function flightList(k){
-  return FLIGHTS[k].map(f=>`<li class="${f.sure?"":"maybe"}"><b>${f.t}</b><span class="who">${esc(f.who)}</span><span class="muted">${esc(f.what)}${f.note?` · ${esc(f.note)}`:""}${f.u?` · <a href="${f.u}" target="_blank" rel="noopener">Kiwi ↗</a>`:""}</span></li>`).join("");
+function flightList(l){
+  return `<ul class="fl">${l.map(f=>`<li class="${f.sure?"":"maybe"}"><b>${f.t}</b><span class="who">${esc(f.who)}</span><span class="muted">${esc(f.what)}${f.u?` · <a href="${f.u}" target="_blank" rel="noopener">Kiwi ↗</a>`:""}</span></li>`).join("")}</ul>`;
 }
+const todoBox=l=>`<div class="todo"><h4>📝 To-do</h4><ul>${l.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`;
 function tripStart(){return START}
 function stayCard(s,i,key){
   const chosen=S.stay[key]===i, id="stay-"+s.id;
@@ -454,7 +470,7 @@ function stayCard(s,i,key){
       <div class="muted">${s.bedrooms?s.bedrooms+" спальні":""}${s.beds?" · "+s.beds+" ліжок":""}${s.why?" · "+esc(s.why):""}</div>
       <div class="price"><b>${eur(pp)}</b> <span class="muted">/ людина · ${uah(s.priceUah)} за ${s.nights||1} н.</span></div>
       <div class="links"><a href="${s.url}" target="_blank" rel="noopener">Airbnb ↗</a><a href="${M(s.lat&&s.lng?s.lat+","+s.lng:s.place+" Norway")}" target="_blank" rel="noopener">Мапа ↗</a></div>
-      <button class="pick" data-stay="${key}:${i}">${chosen?"✓ Обрано":"Обрати"}</button>
+      <button class="pick" data-stay="${key}:${i}" aria-pressed="${chosen}"${chosen?' title="Натисни ще раз, щоб скасувати"':""}>${chosen?"✓ Обрано":"Обрати"}</button>
     </div></div>`;
 }
 function renderDays(){
@@ -464,21 +480,19 @@ function renderDays(){
       ${d.text?`<p>${esc(d.text)}</p>`:""}</div>
       ${d.route?`<a class="btn" href="${d.route[0]}" target="_blank" rel="noopener">🗺 ${esc(d.route[1])}</a>`:""}</div>`;
     if(d.drive||d.wx) h+=`<div class="timeline">${d.drive?`<span class="chip">🚗 ${esc(d.drive)}</span>`:""}${d.wx?`<span class="chip">🌡 ${esc(d.wx)}</span>`:""}${i>0?`<button class="chip" data-mapday="${d.id}">📍 На мапі</button>`:""}</div>`;
-    if(d.flights) h+=`<h3 class="row-title">Хто коли прилітає</h3><ul class="fl">${flightList("out")}</ul>`;
+    if(d.flights) h+=`<h3 class="row-title">Хто коли прилітає</h3>${flightList(FLIGHTS.out)}`;
+    if(d.after) h+=`<p class="after">🏠 ${esc(d.after)}</p>`;
+    if(d.car) h+=`<h3 class="row-title">Наше авто <small>поки варіант, не заброньовано</small></h3><div class="carbox" id="carBox"></div>`;
     if(d.timeline) h+=`<div class="timeline">${d.timeline.map(t=>`<span class="chip"><b>${t[0]}</b> ${esc(t[1])}</span>`).join("")}</div>`;
+    if(d.todo) h+=todoBox(d.todo);
     if(d.places) h+=`<h3 class="row-title">Що бачимо</h3><div class="grid">${d.places.map(p=>`
       <div class="card"><div class="ph">${photo(p[0],p[1])}${favBtn("pl-"+p[0])}</div>
       <div class="meta"><div class="l1"><span>${esc(p[1])}</span></div><div class="muted">${esc(p[2])}</div>
       <div class="links"><a href="${M(p[3])}" target="_blank" rel="noopener">Google Maps ↗</a></div></div></div>`).join("")}</div>`;
     if(d.tip) h+=`<p class="note">💡 ${esc(d.tip)}</p>`;
-    if(d.car) h+=`<div class="info">
-      <div class="box"><h4>🚗 Авто</h4><p id="carTxt"></p></div>
-      <div class="box"><h4>Де орендувати</h4><ul>
-        <li><a href="https://www.discovercars.com/norway/oslo" target="_blank" rel="noopener">DiscoverCars, Осло</a></li>
-        <li><a href="https://www.kayak.com/cars/Oslo,Norway-c29309/2027-03-13-9h/2027-03-16-17h/22years?sort=price_a&fs=carcapacity=pas_7_X" target="_blank" rel="noopener">Kayak, одне авто на 7 місць</a>: Budget, ~710 € за оренду, без ліміту км</li></ul></div>
-      <div class="box"><h4>Зима за кермом</h4><p>Зимова гума в прокаті стоїть стандартно. Зранку дивись vegvesen.no: перевали іноді пускають колоною.</p></div></div>`;
     if(d.stays) h+=`<h3 class="row-title">Де ночуємо <small>${STAYS[d.stays].length?"дешевше, ніж у туристичних центрах":"шукаю варіанти…"}</small></h3><div class="grid" data-stays="${d.stays}"></div>`;
-    if(d.ret) h+=`<h3 class="row-title">Хто коли летить</h3><ul class="fl">${flightList("back")}</ul>
+    if(d.ret) h+=`<h3 class="row-title">Вже відомо</h3>${flightList(FLIGHTS.back.filter(f=>f.sure))}
+      <h3 class="row-title">Ще не відомо</h3>${flightList(FLIGHTS.back.filter(f=>!f.sure))}
       <div class="info">
         <div class="box"><h4>🌡 Погода в березні</h4><div class="temps">${WX.map(t=>`<div style="height:${(t[2]+11)*4}px"><span>${t[1]}…${t[2]>0?"+":""}${t[2]}°</span></div>`).join("")}</div>
           <p style="display:flex;justify-content:space-between;gap:4px;margin-top:4px;font-size:11px">${WX.map(t=>`<span>${t[0]}</span>`).join("")}</p>
@@ -496,26 +510,30 @@ function renderStays(){
   });
 }
 function renderCar(){
-  const c=cars(), el=$("#carTxt"); if(!el) return;
-  el.textContent=c===2
-    ?`${S.ppl} людей → 2 авто. Найдешевше: 2 електричні VW ID.3 від Thrifty на Oslo S, 8 592 ₴ кожне за 13–16 березня з доплатою за водія 22 років. Ліміт 800 км на авто, далі 0,25 € за км: наше кільце ~980 км, тож ~90 € на всіх. На кожне авто потрібна фізична кредитка на ім'я водія.`
-    :`${S.ppl} людей → 1 авто. Електричний VW ID.3 від Thrifty на Oslo S, 8 592 ₴ за 13–16 березня з доплатою за водія 22 років. Ліміт 800 км, далі 0,25 € за км.`;
+  const c=cars(), el=$("#carBox"); if(!el) return;
+  el.innerHTML=`<div class="pic"><img src="${CAR.img}" alt="${esc(CAR.name)}" referrerpolicy="no-referrer" loading="lazy"></div>
+    <div><h4>${c>1?c+" × ":""}${esc(CAR.name)}</h4>
+      <p>або схоже · електро, автомат, повний привід, ${CAR.seats} місць</p>
+      <p>${esc(CAR.sup)}, ${esc(CAR.place)} · ${esc(CAR.when)}</p>
+      <div class="price"><b>${eur(CAR.price)}</b> <span class="muted">за авто${c>1?` · ${eur(CAR.price*c)} за ${c}`:""} · ${eur(CAR.price*c/S.ppl)} / людина</span></div>
+      <p>Ціна для водія ${CAR.age} років, від 25 років ${eur(CAR.price25)}. Ліміт ${CAR.km} км на авто, далі ~0,25 € за км. Ціна на ${CAR.checked}.</p>
+      <div class="links"><a href="${CAR.url}" target="_blank" rel="noopener">DiscoverCars ↗</a></div></div>`;
 }
 
 /* ======== BUDGET ======== */
 function budget(){
   const n=S.ppl,c=cars();
-  const car=c*422/n;   /* за авто: оренда 178 + понад 800 км 44 + зарядка ~170 + дороги ~30 € */
-  let st=0; ["N2","N3","N4"].forEach(k=>{const s=STAYS[k][S.stay[k]]; if(s) st+=s.priceUah*UAH});
+  const car=c*(CAR.price+Math.max(0,TRIP_KM-CAR.km)*CAR.over+170+30)/n;   /* за авто: оренда + понад ліміт + зарядка ~170 + дороги ~30 € */
+  let st=0,nights=0; ["N2","N3","N4"].forEach(k=>{const s=STAYS[k][S.stay[k]]; if(s){st+=s.priceUah*UAH;nights++}});
   st/=n;
   const fun=(530+610+180)*NOK, local=(2*130+260)*NOK, food=30*7;
-  const rows=[["✈ Рейс в Осло",FLY_OUT],["✈ Рейс додому",FLY_BACK],["🚗 Авто, зарядка, платні дороги",car],["🏠 Житло (3 ночі)",st],
+  const rows=[["✈ Рейс в Осло",FLY_OUT],["✈ Рейс додому",FLY_BACK],["🚗 Авто, зарядка, платні дороги",car],[nights===3?"🏠 Житло (3 ночі)":`🏠 Житло (обрано ${nights} з 3 ночей)`,st],
     ["🚂 Flåmsbana, круїз, фунікулер",fun],["🚌 Дорога з/до аеропорту + транспорт Осло",local],["🍝 Їжа",food]];
   const tot=rows.reduce((a,r)=>a+r[1],0);
   $("#tot").innerHTML=`${eur(tot)} <small>/ людина</small>`;
-  $("#why").textContent=`${n} людей · ${c} авто · 11–17 березня · без житла в Осло`;
+  $("#why").textContent=`${n} людей · ${c} авто · 11–17 березня · ${nights===3?"без житла в Осло":`житло обрано на ${nights} з 3 ночей`}`;
   $("#bt").innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${eur(r[1])}</td></tr>`).join("")+`<tr><td>Разом</td><td>${eur(tot)}</td></tr>`;
-  $("#bnote").textContent="Рейси: туди середня ціна куплених квитків, назад варіант до Гданська, у кожного може бути інакше. Житло те, що ти обрав на сторінці. Авто: 2 × VW ID.3 разом із доплатою за кілометри понад 800, без паркінгу та додаткової страховки. Ціни на 26.12.2026.";
+  $("#bnote").textContent=`Рейси: туди середня ціна куплених квитків, назад варіант до Гданська, у кожного може бути інакше. Житло те, що ти обрав на сторінці. Авто: ${c>1?c+" × ":""}${CAR.name} разом із доплатою за кілометри понад ${CAR.km}, без паркінгу та додаткової страховки. Ціни на 26.12.2026.`;
   $("#whoLabel").textContent=n+" людей"; $("#ppl").textContent=n;
   $("#minus").disabled=n<=3; $("#plus").disabled=n>=9;
   drawMap();
@@ -526,7 +544,7 @@ document.addEventListener("click",e=>{
   const t=e.target.closest("button,a"); if(!t) return;
   if(t.tagName==="A") return;
   if(t.dataset.fav){S.fav[t.dataset.fav]=!S.fav[t.dataset.fav];t.setAttribute("aria-pressed",S.fav[t.dataset.fav]);save();return}
-  if(t.dataset.stay){const[k,i]=t.dataset.stay.split(":");S.stay[k]=+i;save();renderStays();budget();return}
+  if(t.dataset.stay){const[k,i]=t.dataset.stay.split(":");S.stay[k]=S.stay[k]===+i?null:+i;save();renderStays();budget();return}
   if(t.dataset.go){go(t.dataset.go,true);return}
   if(t.dataset.mf){focusMap(t.dataset.mf);return}
   if(t.dataset.tiles){setTiles(t.dataset.tiles);return}
@@ -567,7 +585,6 @@ function initMap(){
   mapLayer=L.layerGroup().addTo(map);
   $("#mapf").innerHTML=`<button aria-pressed="true" data-mf="all">Усе</button>`+
     DAYS.map(d=>`<button aria-pressed="false" data-mf="${d.id}">День ${dayNo(d.id)}</button>`).join("");
-  $("#legend").innerHTML=DAYS.filter(d=>d.id!=="day-0").map(d=>`<span><i style="background:${DAYCOL[d.id]}"></i>День ${dayNo(d.id)}: ${esc(d.tab)}</span>`).join("")+'<span>🏠 ночівля</span><span>✈ аеропорт</span>';
   drawMap();
 }
 /* Trackpad pinch (ctrl+wheel in Chrome/Firefox/Edge, gesture events in Safari) and Ctrl/Cmd+wheel zoom the map, not the page.
@@ -590,24 +607,28 @@ const groups={};
 const FULL_STOPS=["Borgund Stave Church","Stegastein","Flåm","Gudvangen","Tvindefossen","Bryggen, Bergen","Hardanger Bridge","Vøringsfossen","Geilo"];
 function renderFullRoute(){
   $("#fullRoute").href=R("Oslo","Oslo",FULL_STOPS);
-  $("#fullRouteNote").textContent="Кільце Осло → фьорди → Берген → Осло (назад через Rv7) · ~980 км, ~17 год за кермом за 4 дні";
 }
 function drawMap(){
   renderFullRoute();
   if(!map) return;
   mapLayer.clearLayers(); for(const k in groups) delete groups[k];
   const add=(id,layer)=>{(groups[id]=groups[id]||[]).push(layer);layer.addTo(mapLayer)};
-  [["day-2","d2"],["day-3","d3"],["day-4","d4"],["day-5","d5"]].forEach(([id,k])=>{
-    const r=ROUTES[k];
-    add(id,L.polyline(r.line,{color:DAYCOL[id],weight:5,opacity:.9,dashArray:id==="day-5"?"8 8":null})
-      .bindTooltip(`День ${dayNo(id)}: ~${r.km} км, ~${String(r.h).replace(".",",")} год`,{sticky:true}));
+  const lines=[["day-6","air"],["day-0","air"],["day-1","d2"],["day-2","d3"],["day-3","d4"],["day-4","d5"]];
+  lines.forEach(([id,k])=>{
+    const r=ROUTES[k],air=k==="air";
+    const halo=L.polyline(r.line,{color:"#fff",weight:12,opacity:0,interactive:false}); halo.halo=true; add(id,halo);
+    const l=L.polyline(r.line,{color:DAYCOL[id],weight:5,opacity:.9});
+    l.dash=id==="day-4"||air?"8 8":null;
+    add(id,l.bindTooltip(air?`День ${dayNo(id)}: ${id==="day-0"?"аеропорт → Осло":"Осло → аеропорт"}, ~${r.km} км`:`День ${dayNo(id)}: ~${r.km} км, ~${String(r.h).replace(".",",")} год`,{sticky:true}));
   });
+  add("day-0",L.circleMarker([59.911,10.753],{radius:7,color:"#fff",weight:2,fillColor:DAYCOL["day-0"],fillOpacity:1})
+    .bindPopup(popup("","Осло","День 1 · звідси до дядька Стасі, адресу ще дізнаємось","")));
   DAYS.forEach(d=>(d.places||[]).forEach(p=>{
     const c=COORDS[p[0]]; if(!c) return;
     add(d.id,L.circleMarker(c,{radius:7,color:"#fff",weight:2,fillColor:DAYCOL[d.id],fillOpacity:1})
       .bindPopup(popup(photoSrc(p[0]),p[1],`День ${dayNo(d.id)} · ${p[2]}`,`<a href="${M(p[3])}" target="_blank" rel="noopener">Google Maps ↗</a>`)));
   }));
-  [["N2","day-2"],["N3","day-3"],["N4","day-4"]].forEach(([k,id])=>{
+  [["N2","day-1"],["N3","day-2"],["N4","day-3"]].forEach(([k,id])=>{
     const s=STAYS[k][S.stay[k]]; if(!s||!s.lat) return;
     add(id,L.marker([s.lat,s.lng],{icon:L.divIcon({className:"",html:'<div class="pin">🏠</div>',iconSize:[30,30],iconAnchor:[15,15]})})
       .bindPopup(popup(s.photo,s.name,`Ніч після дня ${dayNo(id)} · ${s.place} · ${eur(s.priceUah*UAH/S.ppl)}/люд.`,`<a href="${s.url}" target="_blank" rel="noopener">Airbnb ↗</a>`)));
@@ -617,17 +638,32 @@ function drawMap(){
     add(id,L.marker([a[0],a[1]],{icon:L.divIcon({className:"",html:'<div class="pin">✈️</div>',iconSize:[30,30],iconAnchor:[15,15]})})
       .bindPopup(popup("",a[2],t,`<a href="${M(a[2]+" airport")}" target="_blank" rel="noopener">Google Maps ↗</a>`)));
   });
-  if(!mapFitted){focusMap("all");mapFitted=true}
+  if(!mapFitted){focusMap("all");mapFitted=true} else paintMap();
+}
+let focus="all";
+const inFocus=(k,layer)=>k===focus||(focus==="day-6"&&k==="day-0"&&layer instanceof L.Marker);   /* аеропорт спільний для дня 1 і 7 */
+/* Обраний день яскравий і з білим контуром, решта темна й напівпрозора */
+function paintMap(){
+  const all=focus==="all";
+  for(const k in groups) groups[k].forEach(l=>{
+    const on=all||inFocus(k,l);
+    if(l instanceof L.Marker){l.setOpacity(on?1:.3);l.setZIndexOffset(on&&!all?1000:0);return}
+    if(l instanceof L.CircleMarker){l.setStyle({color:on?"#fff":"#777",fillColor:on?DAYCOL[k]:"#444",opacity:on?1:.45,fillOpacity:on?1:.45});l.setRadius(on&&!all?9:on?7:5);return}
+    if(l.halo){l.setStyle({opacity:on&&!all?.95:0});return}
+    l.setStyle({color:on?DAYCOL[k]:"#444",weight:on?(all?5:7):4,opacity:on?(all?.9:1):.4,dashArray:all?l.dash:null});
+  });
+  const order=all?["day-6","day-0","day-1","day-2","day-3","day-4","day-5"]:[focus];   /* в «Усе» повертаємо звичний порядок ліній */
+  [l=>l.halo,l=>!l.halo&&!(l instanceof L.CircleMarker),l=>l instanceof L.CircleMarker].forEach(t=>order.forEach(k=>(groups[k]||[]).forEach(l=>{if(l.bringToFront&&t(l)) l.bringToFront()})));
 }
 function focusMap(id){
   if(!map) return;
   let ls=[];
-  if(id==="all"){for(const k in groups) if(k!=="day-1"&&k!=="day-6") ls=ls.concat(groups[k])}
-  else if(id==="day-0") ls=(groups["day-0"]||[]).concat(groups["day-1"]||[]);  /* аеропорт + Осло */
-  else if(id==="day-6") ls=(groups["day-6"]||[]).concat(groups["day-0"]||[]);  /* музей + аеропорт */
+  if(id==="all") for(const k in groups) ls=ls.concat(groups[k]);
   else ls=groups[id]||[];
   if(!ls.length) return;
-  map.fitBounds(L.featureGroup(ls).getBounds(),{padding:[30,30],maxZoom:13});
+  focus=id; paintMap();
+  const fit=()=>map.fitBounds(L.featureGroup(ls).getBounds(),{padding:[30,30],maxZoom:13});
+  if(map._animatingZoom) map.once("zoomend",()=>{if(focus===id) fit()}); else fit();   /* під час анімації Leaflet ігнорує новий вид */
   document.querySelectorAll("#mapf button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mf===id));
 }
 
