@@ -220,14 +220,31 @@ details.break .pop{right:0}
 .todo li{position:relative;padding:4px 0 4px 26px}
 .todo li::before{content:"";position:absolute;left:0;top:8px;width:13px;height:13px;border:1.5px solid var(--muted);border-radius:4px}
 .day .after{margin:14px 0 0;font-size:15px}
-.carbox{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;align-items:center;border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:16px 18px}
-.carbox .pic{background:#fff;border-radius:12px;padding:10px;display:grid;place-items:center}
-.carbox .pic img{width:100%;max-height:150px;object-fit:contain;display:block}
-.carbox h4{margin:0;font-size:18px}
-.carbox p{margin:4px 0 0;color:var(--muted);font-size:14px}
-.carbox .price{margin-top:8px;font-size:16px}
-.carbox .links{margin-top:10px}
-@media (max-width:640px){.carbox{grid-template-columns:1fr;gap:12px}}
+.cars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.cars.one{grid-template-columns:minmax(0,560px)}
+.car{border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.car-top{display:grid;grid-template-columns:128px minmax(0,1fr);gap:14px;align-items:center}
+.car .pic{background:#fff;border-radius:12px;padding:8px;display:grid;place-items:center}
+.car .pic img{width:100%;max-height:84px;object-fit:contain;display:block}
+.car .eyebrow{margin:0}
+.car h4{margin:0;font-size:18px}
+.car p{margin:3px 0 0;color:var(--muted);font-size:13px}
+.opt{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:8px;margin-bottom:8px}
+.opt:last-child{margin-bottom:0}
+.opt>span{color:var(--muted);font-size:13px}
+.opt .seg{display:grid;grid-template-columns:1fr 1fr;border-radius:14px}
+.opt .seg button{border-radius:11px;padding:7px 8px;line-height:1.25;min-height:44px}
+.opt .seg small{display:block;font-weight:500;font-size:12px;opacity:.75}
+.opt .seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg);box-shadow:none}
+.bill{list-style:none;margin:0;padding:12px 0 0;border-top:1px solid var(--line);font-size:14px}
+.bill li{display:flex;justify-content:space-between;gap:12px;padding:3px 0;color:var(--muted)}
+.bill b{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bill .sum{margin-top:6px;padding-top:9px;border-top:1px solid var(--line);color:var(--fg);font-size:18px;font-weight:700}
+.bill .sum b{font-weight:800}
+.car .fine{margin:0;font-size:12.5px}
+.car .links{margin-top:auto}
+.cars-sum{margin:12px 0 0;font-size:16px}
+@media (max-width:760px){.cars,.cars.one{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){#map{height:340px}}
 </style>
 </head>
@@ -338,8 +355,15 @@ const FLIGHTS={
       {t:"?",what:"рейс ще невідомий",who:"Стася",sure:false},
       {t:"?",what:"рейс ще невідомий",who:"Назар",sure:false}]
 };
-/* Авто, яке зараз на прикметі. Змінюється тут, картка на дні 2 і бюджет оновляться самі. price — € за одне авто за всі дні */
-const CAR={name:"Volkswagen ID.4",sup:"Thrifty",place:"Oslo S, центр",when:"пт 12 березня, 11:00 → пн 15 березня, 20:00",seats:5,price:209.08,age:22,price25:160.15,km:800,over:0.25,checked:"26.12.2026",img:"https://www.discovercars.com/images/car/8843/296.png",url:"https://www.discovercars.com/search/044a3896-7e2f-40cd-80c9-c0a39a57dff6?sq=eyJQaWNrdXBMb2NhdGlvbklkIjozODMsIkRyb3BPZmZMb2NhdGlvbklkIjozODMsIlBpY2t1cERhdGVUaW1lIjoiMjAyNy0wMy0xMlQxMTowMDowMCIsIkRyb3BPZmZEYXRlVGltZSI6IjIwMjctMDMtMTVUMjA6MDA6MDAiLCJSZXNpZGVuY2VDb3VudHJ5IjoiSVQiLCJEcml2ZXJBZ2UiOjIyLCJIYXNoIjoiIn0%3D&searchVersion=2"};
+/* Авто, яке зараз на прикметі. Усі числа в € за одне авто за весь строк, з DiscoverCars 26.12.2026. Зміни тут, картки й бюджет оновляться самі.
+   young — доплата за водія до 25; ins — Full Coverage; over — € за км понад km */
+const CAR={name:"Volkswagen ID.4",sup:"Thrifty",place:"Oslo S, центр",when:"пт 12 березня, 11:00 → пн 15 березня, 20:00",seats:5,
+  rent:146,young:48.87,ins:66.78,excess:1880,depYoung:470,dep:420,km:800,over:0.24,checked:"26.12.2026",
+  img:"https://www.discovercars.com/images/car/8843/296.png",
+  urlYoung:"https://www.discovercars.com/offer/42cda640-26e9-4115-aec4-dc0e48455895-U6E6?sq=eyJQaWNrdXBMb2NhdGlvbklkIjozNTk0MTAsIkRyb3BPZmZMb2NhdGlvbklkIjozNTk0MTAsIlBpY2t1cERhdGVUaW1lIjoiMjAyNy0wMy0xMlQxMTowMDowMCIsIkRyb3BPZmZEYXRlVGltZSI6IjIwMjctMDMtMTVUMjA6MDA6MDAiLCJSZXNpZGVuY2VDb3VudHJ5IjoiSVQiLCJEcml2ZXJBZ2UiOjIyLCJIYXNoIjoiN2MwYzU4YTM5YzAyZDFlMTcwNTZiZjUyODVmNjZiNzMifQ%3D%3D",
+  url:"https://www.discovercars.com/offer/fa34a9e8-c682-4d7a-a657-a41f2bfa803c-42NJ?sq=eyJQaWNrdXBMb2NhdGlvbklkIjozNTk0MTAsIkRyb3BPZmZMb2NhdGlvbklkIjozNTk0MTAsIlBpY2t1cERhdGVUaW1lIjoiMjAyNy0wMy0xMlQxMTowMDowMCIsIkRyb3BPZmZEYXRlVGltZSI6IjIwMjctMDMtMTVUMjA6MDA6MDAiLCJSZXNpZGVuY2VDb3VudHJ5IjoiSVQiLCJEcml2ZXJBZ2UiOjI1LCJIYXNoIjoiNzg2NGM3NGEwYzgyOWE3ZmU1NDliM2NiNWJmMTIyYzIifQ%3D%3D"};
+/* Зарядка: 25 кВт·год/100 км узимку (ev-database: 21–27 при −10°); NOK за кВт·год: швидка без підписки 4,75–6,79 (вересень 2026), вдома 1,23 (Vegvesen, липень–вересень 2026) */
+const CHG={use:25,fast:6,home:1.23}, TOLL=30;   /* TOLL — платні дороги, € на авто, оцінка */
 const TRIP_KM=977, START="2027-03-11", FLY_OUT=35, FLY_BACK=27;   /* € з людини: туди середнє з куплених, назад варіант до Гданська */
 
 const ROUTES={"air":{"km":52,"line":[[60.201,11.102],[60.199,11.114],[60.189,11.109],[60.185,11.093],[60.177,11.096],[60.169,11.107],[60.166,11.13],[60.159,11.148],[60.147,11.15],[60.127,11.165],[60.104,11.143],[60.068,11.154],[60.052,11.14],[60.036,11.104],[60.028,11.094],[60.023,11.072],[60.014,11.065],[60.007,11.05],[59.989,11.028],[59.983,10.999],[59.966,10.985],[59.947,10.941],[59.94,10.934],[59.939,10.898],[59.927,10.858],[59.923,10.829],[59.899,10.769],[59.902,10.76],[59.909,10.763],[59.912,10.753]]},"d2":{"km":267,"h":4.5,"line":[[59.914,10.753],[59.907,10.741],[59.921,10.674],[59.89,10.51],[59.92,10.473],[59.948,10.38],[60.008,10.272],[60.049,10.278],[60.062,10.308],[60.079,10.285],[60.135,10.274],[60.151,10.221],[60.176,10.206],[60.202,10.127],[60.208,9.983],[60.228,9.969],[60.257,9.888],[60.267,9.789],[60.289,9.742],[60.289,9.688],[60.37,9.639],[60.381,9.614],[60.398,9.501],[60.439,9.446],[60.422,9.379],[60.429,9.319],[60.445,9.31],[60.473,9.223],[60.487,9.221],[60.49,9.18],[60.531,9.158],[60.622,9.056],[60.655,9.055],[60.699,9.012],[60.701,8.923],[60.746,8.87],[60.81,8.668],[60.859,8.596],[60.865,8.517],[60.879,8.486],[60.867,8.375],[60.891,8.337],[60.9,8.248],[60.937,8.179],[61.001,8.133],[61.012,8.066],[61.048,7.978],[61.074,7.956],[61.069,7.915],[61.079,7.845],[61.047,7.813],[61.033,7.798],[61.047,7.788],[61.057,7.672]]},"d3":{"km":105,"h":2.1,"line":[[61.057,7.672],[61.058,7.658],[61.046,7.624],[61.054,7.569],[61.054,7.533],[61.058,7.518],[61.069,7.501],[61.097,7.517],[61.101,7.507],[61.095,7.487],[61.098,7.473],[61.099,7.481],[61.095,7.487],[61.101,7.508],[61.097,7.517],[61.093,7.517],[61.074,7.501],[61.065,7.505],[61.061,7.495],[61.031,7.472],[61.006,7.443],[60.983,7.402],[60.898,7.213],[60.907,7.19],[60.923,7.204],[60.909,7.203],[60.923,7.204],[60.904,7.187],[60.903,7.173],[60.89,7.157],[60.882,7.155],[60.876,7.145],[60.867,7.142],[60.864,7.129],[60.858,7.12],[60.86,7.104],[60.863,7.114],[60.86,7.104],[60.868,7.115],[60.879,7.104],[60.9,7.063],[60.892,7.051],[60.879,6.843],[60.863,6.817],[60.856,6.779],[60.857,6.763],[60.845,6.728],[60.84,6.698],[60.842,6.687],[60.836,6.684],[60.831,6.678],[60.825,6.688],[60.814,6.686],[60.808,6.673],[60.804,6.641]]},"d4":{"km":149,"h":2.8,"line":[[60.804,6.641],[60.782,6.581],[60.783,6.556],[60.793,6.541],[60.792,6.508],[60.784,6.489],[60.776,6.484],[60.75,6.501],[60.743,6.49],[60.724,6.491],[60.733,6.489],[60.728,6.483],[60.722,6.474],[60.733,6.489],[60.709,6.485],[60.662,6.437],[60.642,6.436],[60.615,6.362],[60.637,6.24],[60.633,6.22],[60.639,6.197],[60.638,6.172],[60.647,6.146],[60.647,6.068],[60.64,6.049],[60.647,6.011],[60.645,5.977],[60.637,5.968],[60.634,5.93],[60.612,5.833],[60.587,5.817],[60.579,5.776],[60.562,5.76],[60.543,5.723],[60.509,5.725],[60.47,5.747],[60.456,5.735],[60.452,5.696],[60.456,5.675],[60.443,5.636],[60.424,5.632],[60.428,5.582],[60.422,5.557],[60.424,5.502],[60.417,5.465],[60.455,5.442],[60.46,5.427],[60.459,5.387],[60.477,5.353],[60.478,5.339],[60.46,5.319],[60.439,5.325],[60.426,5.304],[60.414,5.322],[60.401,5.315],[60.397,5.324],[60.391,5.317],[60.387,5.333],[60.363,5.343],[60.321,5.337],[60.295,5.382]]},"d5":{"km":456,"h":7.7,"line":[[60.295,5.382],[60.314,5.355],[60.344,5.404],[60.353,5.45],[60.417,5.465],[60.424,5.632],[60.443,5.636],[60.456,5.675],[60.456,5.736],[60.47,5.747],[60.543,5.723],[60.579,5.776],[60.587,5.817],[60.612,5.833],[60.645,5.978],[60.647,6.146],[60.613,6.355],[60.642,6.432],[60.629,6.526],[60.594,6.57],[60.571,6.68],[60.574,6.72],[60.541,6.721],[60.476,6.833],[60.466,6.829],[60.48,7.017],[60.457,7.092],[60.425,7.111],[60.416,7.151],[60.427,7.244],[60.412,7.266],[60.412,7.351],[60.386,7.392],[60.368,7.509],[60.377,7.565],[60.413,7.65],[60.44,7.814],[60.47,7.814],[60.496,7.873],[60.514,7.856],[60.503,7.906],[60.505,8.012],[60.493,8.06],[60.53,8.147],[60.53,8.2],[60.53,8.235],[60.488,8.249],[60.459,8.365],[60.491,8.533],[60.464,8.595],[60.452,8.729],[60.458,8.793],[60.481,8.803],[60.504,8.887],[60.535,8.926],[60.563,8.996],[60.556,9.06],[60.571,9.113],[60.493,9.174],[60.487,9.221],[60.473,9.223],[60.445,9.31],[60.43,9.318],[60.422,9.379],[60.439,9.446],[60.397,9.501],[60.386,9.543],[60.388,9.594],[60.371,9.637],[60.289,9.687],[60.289,9.742],[60.268,9.788],[60.257,9.888],[60.228,9.969],[60.208,9.983],[60.202,10.127],[60.176,10.207],[60.151,10.221],[60.135,10.274],[60.079,10.285],[60.062,10.308],[60.049,10.278],[60.008,10.272],[59.948,10.38],[59.919,10.472],[59.89,10.508],[59.921,10.674],[59.905,10.742],[59.914,10.753]]}};
@@ -418,10 +442,10 @@ const DAYS=[
 
 const WX=[["Осло",-3,5],["Лердал",-2,6],["Восс",-4,4],["Гардангер",0,7],["Берген",1,8],["Перевали",-10,-2]];
 /* ======== STATE ======== */
-const S={ppl:7,stay:{N2:0,N3:0,N4:0},fav:{}};
+const S={ppl:7,stay:{N2:0,N3:0,N4:0},fav:{},car:[{ins:0,young:1,fast:1},{ins:0,young:1,fast:1}]};   /* car: страховка, водій до 25, швидка зарядка */
 /* v4: авто з 12 березня, у Воссі інші будинки. Зі старої версії беремо людей, «обране» й вибір житла, крім заміненого */
 try{const s=JSON.parse(localStorage.getItem("fjord-trip-v4")||"null");
-  if(s){S.ppl=s.ppl||7;Object.assign(S.stay,s.stay);S.fav=s.fav||{}}
+  if(s){S.ppl=s.ppl||7;Object.assign(S.stay,s.stay);S.fav=s.fav||{};if(Array.isArray(s.car)) S.car.forEach((c,i)=>Object.assign(c,s.car[i]))}
   else{const o=JSON.parse(localStorage.getItem("fjord-trip-v3")||"null");
     if(o){S.ppl=o.ppl||7;S.fav=o.fav||{};if(o.stay){S.stay.N2=o.stay.N2||0;S.stay.N4=o.stay.N4||0}}
     else S.fav=(JSON.parse(localStorage.getItem("fjord-trip-v2")||"{}")).fav||{}}}catch(e){}
@@ -481,7 +505,7 @@ function renderDays(){
     if(d.drive||d.wx) h+=`<div class="timeline">${d.drive?`<span class="chip">🚗 ${esc(d.drive)}</span>`:""}${d.wx?`<span class="chip">🌡 ${esc(d.wx)}</span>`:""}${i>0?`<button class="chip" data-mapday="${d.id}">📍 На мапі</button>`:""}</div>`;
     if(d.flights) h+=`<h3 class="row-title">Хто коли прилітає</h3>${flightList(FLIGHTS.out)}`;
     if(d.after) h+=`<p class="after">🏠 ${esc(d.after)}</p>`;
-    if(d.car) h+=`<h3 class="row-title">Наше авто <small>поки варіант, не заброньовано</small></h3><div class="carbox" id="carBox"></div>`;
+    if(d.car) h+=`<h3 class="row-title">Наше авто <small>поки варіант, не заброньовано</small></h3><div id="carBox"></div>`;
     if(d.timeline) h+=`<div class="timeline">${d.timeline.map(t=>`<span class="chip"><b>${t[0]}</b> ${esc(t[1])}</span>`).join("")}</div>`;
     if(d.todo) h+=todoBox(d.todo);
     if(d.places) h+=`<h3 class="row-title">Що бачимо</h3><div class="grid">${d.places.map(p=>`
@@ -508,31 +532,44 @@ function renderStays(){
     g.innerHTML=list.length?list.map((s,i)=>stayCard(s,i,k)).join(""):'<p class="note">Житло ще шукається.</p>';
   });
 }
+const chgCost=fast=>TRIP_KM*CHG.use/100*(fast?CHG.fast:CHG.home)*NOK;
+const overKm=()=>Math.max(0,TRIP_KM-CAR.km);
+/* Рядки рахунку за одне авто */
+const carBill=o=>[["Оренда, 4 дні",CAR.rent],o.young&&["Водій до 25 років",CAR.young],o.ins&&["Повна страховка",CAR.ins],
+  [`Зарядка, ${o.fast?"лише швидка":"лише вдома"}`,chgCost(o.fast)],overKm()&&[`Понад ліміт, ${overKm()} км`,overKm()*CAR.over],["Платні дороги, приблизно",TOLL]].filter(Boolean);
+const carTotal=o=>carBill(o).reduce((a,x)=>a+Math.round(x[1]),0);
 function renderCar(){
   const c=cars(), el=$("#carBox"); if(!el) return;
-  el.innerHTML=`<div class="pic"><img src="${CAR.img}" alt="${esc(CAR.name)}" referrerpolicy="no-referrer" loading="lazy"></div>
-    <div><h4>${c>1?c+" × ":""}${esc(CAR.name)}</h4>
-      <p>або схоже · електро, автомат, повний привід, ${CAR.seats} місць</p>
-      <p>${esc(CAR.sup)}, ${esc(CAR.place)} · ${esc(CAR.when)}</p>
-      <div class="price"><b>${eur(CAR.price)}</b> <span class="muted">за авто${c>1?` · ${eur(CAR.price*c)} за ${c}`:""} · ${eur(CAR.price*c/S.ppl)} / людина</span></div>
-      <p>Ціна для водія ${CAR.age} років, від 25 років ${eur(CAR.price25)}. Ліміт ${CAR.km} км на авто, далі ~0,25 € за км. Ціна на ${CAR.checked}.</p>
-      <div class="links"><a href="${CAR.url}" target="_blank" rel="noopener">DiscoverCars ↗</a></div></div>`;
+  const sw=(i,k,label,opts)=>`<div class="opt"><span>${label}</span><div class="seg" role="group" aria-label="${label}, авто ${i+1}">${opts.map(([v,t,sub])=>`<button data-car="${i}:${k}:${v}" aria-pressed="${S.car[i][k]===v}">${t}<small>${sub}</small></button>`).join("")}</div></div>`;
+  const card=i=>{const o=S.car[i];return `<div class="car">
+    <div class="car-top"><div class="pic"><img src="${CAR.img}" alt="${esc(CAR.name)}" referrerpolicy="no-referrer" loading="lazy"></div>
+      <div>${c>1?`<div class="eyebrow">Авто ${i+1}</div>`:""}<h4>${esc(CAR.name)}</h4><p>або схоже · електро, автомат, ${CAR.seats} місць</p></div></div>
+    <div>${sw(i,"ins","Страховка",[[0,"Без повної","0 €"],[1,"Повна","+"+eur(CAR.ins)]])}
+      ${sw(i,"young","Водій",[[1,"До 25 років","+"+eur(CAR.young)],[0,"25 і старше","0 €"]])}
+      ${sw(i,"fast","Зарядка",[[1,"Швидка","~"+eur(chgCost(1))],[0,"Вдома","~"+eur(chgCost(0))]])}</div>
+    <ul class="bill">${carBill(o).map(x=>`<li><span>${x[0]}</span><b>${eur(x[1])}</b></li>`).join("")}<li class="sum"><span>Разом за авто</span><b>${eur(carTotal(o))}</b></li></ul>
+    <p class="fine">${o.ins?"Якщо щось станеться, платиш прокату, а страховка повертає гроші.":`За пошкодження чи крадіжку платимо до ${eur(CAR.excess)}.`} Застава ${eur(o.young?CAR.depYoung:CAR.dep)} на кредитній картці водія.</p>
+    <div class="links"><a href="${o.young?CAR.urlYoung:CAR.url}" target="_blank" rel="noopener">DiscoverCars ↗</a></div></div>`};
+  const list=S.car.slice(0,c), sum=list.reduce((a,o)=>a+carTotal(o),0);
+  el.innerHTML=`<div class="cars${c>1?"":" one"}">${list.map((_,i)=>card(i)).join("")}</div>
+    <p class="cars-sum">${c>1?`<b>${eur(sum)}</b> за ${c} авто · `:""}<b>${eur(sum/S.ppl)}</b> / людина</p>
+    <p class="note">${esc(CAR.sup)}, ${esc(CAR.place)} · ${esc(CAR.when)}. У ціні ${CAR.km} км на авто, далі ${String(CAR.over).replace(".",",")} € за км, маршрут ~${TRIP_KM} км. Зарядка порахована на весь маршрут: ${CHG.use} кВт·год на 100 км, швидка ~${CHG.fast} NOK, вдома ~${String(CHG.home).replace(".",",")} NOK за кВт·год. Без паркінгу. Ціни на ${CAR.checked}.</p>`;
 }
 
 /* ======== BUDGET ======== */
 function budget(){
   const n=S.ppl,c=cars();
-  const car=c*(CAR.price+Math.max(0,TRIP_KM-CAR.km)*CAR.over+170+30)/n;   /* за авто: оренда + понад ліміт + зарядка ~170 + дороги ~30 € */
+  const list=S.car.slice(0,c), car=list.reduce((a,o)=>a+carTotal(o),0)/n;
   let st=0,nights=0; ["N2","N3","N4"].forEach(k=>{const s=STAYS[k][S.stay[k]]; if(s){st+=s.priceUah*UAH;nights++}});
   st/=n;
   const fun=(530+610+180)*NOK, local=(2*130+260)*NOK, food=30*7;
-  const rows=[["✈ Рейс в Осло",FLY_OUT],["✈ Рейс додому",FLY_BACK],["🚗 Авто, зарядка, платні дороги",car],[nights===3?"🏠 Житло (3 ночі)":`🏠 Житло (обрано ${nights} з 3 ночей)`,st],
+  const rows=[["✈ Рейс в Осло",FLY_OUT],["✈ Рейс додому",FLY_BACK],[`🚗 Авто${list.some(o=>o.ins)?", страховка":""}, зарядка, платні дороги`,car],[nights===3?"🏠 Житло (3 ночі)":`🏠 Житло (обрано ${nights} з 3 ночей)`,st],
     ["🚂 Flåmsbana, круїз, фунікулер",fun],["🚌 Дорога з/до аеропорту + транспорт Осло",local],["🍝 Їжа",food]];
   const tot=rows.reduce((a,r)=>a+r[1],0);
   $("#tot").innerHTML=`${eur(tot)} <small>/ людина</small>`;
   $("#why").textContent=`${n} людей · ${c} авто · 11–17 березня · ${nights===3?"без житла в Осло":`житло обрано на ${nights} з 3 ночей`}`;
   $("#bt").innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${eur(r[1])}</td></tr>`).join("")+`<tr><td>Разом</td><td>${eur(tot)}</td></tr>`;
-  $("#bnote").textContent=`Рейси: туди середня ціна куплених квитків, назад варіант до Гданська, у кожного може бути інакше. Житло те, що ти обрав на сторінці. Авто: ${c>1?c+" × ":""}${CAR.name} разом із доплатою за кілометри понад ${CAR.km}, без паркінгу та додаткової страховки. Ціни на 26.12.2026.`;
+  $("#bnote").textContent=`Рейси: туди середня ціна куплених квитків, назад варіант до Гданська, у кожного може бути інакше. Житло те, що ти обрав на сторінці. Авто: ${c>1?c+" × ":""}${CAR.name} з тими налаштуваннями, що ти обрав на дні 2, без паркінгу. Ціни на 26.12.2026.`;
   $("#whoLabel").textContent=n+" людей"; $("#ppl").textContent=n;
   $("#minus").disabled=n<=3; $("#plus").disabled=n>=9;
   drawMap();
@@ -544,6 +581,7 @@ document.addEventListener("click",e=>{
   if(t.tagName==="A") return;
   if(t.dataset.fav){S.fav[t.dataset.fav]=!S.fav[t.dataset.fav];t.setAttribute("aria-pressed",S.fav[t.dataset.fav]);save();return}
   if(t.dataset.stay){const[k,i]=t.dataset.stay.split(":");S.stay[k]=S.stay[k]===+i?null:+i;save();renderStays();budget();return}
+  if(t.dataset.car){const[i,k,v]=t.dataset.car.split(":");S.car[i][k]=+v;save();renderCar();budget();document.querySelector(`[data-car="${t.dataset.car}"]`).focus({preventScroll:true});return}
   if(t.dataset.go){go(t.dataset.go,true);return}
   if(t.dataset.mf){focusMap(t.dataset.mf);return}
   if(t.dataset.tiles){setTiles(t.dataset.tiles);return}
