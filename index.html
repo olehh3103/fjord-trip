@@ -717,18 +717,19 @@ function drawMap(){
 }
 let focus="all";
 const inFocus=(k,layer)=>k===focus||(focus==="day-6"&&k==="day-0"&&layer instanceof L.Marker);   /* аеропорт спільний для дня 1 і 7 */
-/* Обраний день яскравий і з білим контуром, решта темна й напівпрозора */
+/* Обраний день товстий і з білим контуром, решта у своїх кольорах, але тонша й приглушена */
 function paintMap(){
   const all=focus==="all";
   for(const k in groups) groups[k].forEach(l=>{
     const on=all||inFocus(k,l);
-    if(l instanceof L.Marker){l.setOpacity(on?1:.3);l.setZIndexOffset(on&&!all?1000:0);return}
-    if(l instanceof L.CircleMarker){l.setStyle({color:on?"#fff":"#777",fillColor:on?DAYCOL[k]:"#444",opacity:on?1:.45,fillOpacity:on?1:.45});l.setRadius(on&&!all?9:on?7:5);return}
-    if(l.halo){l.setStyle({opacity:on&&!all?.95:0});return}
-    l.setStyle({color:on?DAYCOL[k]:"#444",weight:on?(all?5:7):4,opacity:on?(all?.9:1):.4,dashArray:all?l.dash:null});
+    if(l instanceof L.Marker){l.setOpacity(on?1:.7);l.setZIndexOffset(on&&!all?1000:0);return}
+    if(l instanceof L.CircleMarker){l.setStyle({color:"#fff",fillColor:DAYCOL[k],opacity:on?1:.6,fillOpacity:on?1:.8});l.setRadius(on&&!all?9:on?7:5);return}
+    if(l.halo){l.setStyle(all?{opacity:0}:on?{weight:12,opacity:.95}:{weight:6.5,opacity:.4});return}
+    l.setStyle({color:DAYCOL[k],weight:on?(all?5:7):4,opacity:on?(all?.9:1):.8,dashArray:all?l.dash:null});
   });
-  const order=all?["day-6","day-0","day-1","day-2","day-3","day-4","day-5"]:[focus];   /* в «Усе» повертаємо звичний порядок ліній */
-  [l=>l.halo,l=>!l.halo&&!(l instanceof L.CircleMarker),l=>l instanceof L.CircleMarker].forEach(t=>order.forEach(k=>(groups[k]||[]).forEach(l=>{if(l.bringToFront&&t(l)) l.bringToFront()})));
+  const days=["day-6","day-0","day-1","day-2","day-3","day-4","day-5"];   /* звичний порядок ліній; обраний день завжди зверху */
+  const types=[l=>l.halo,l=>!l.halo&&!(l instanceof L.CircleMarker),l=>l instanceof L.CircleMarker];
+  (all?[days]:[days.filter(k=>k!==focus),[focus]]).forEach(ks=>types.forEach(t=>ks.forEach(k=>(groups[k]||[]).forEach(l=>{if(l.bringToFront&&t(l)) l.bringToFront()}))));
 }
 function focusMap(id){
   if(!map) return;
