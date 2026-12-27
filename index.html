@@ -238,7 +238,7 @@ details.break .pop{right:0;max-height:calc(100dvh - 190px);overflow-y:auto;overs
 .opt{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:8px;margin-bottom:8px}
 .opt:last-child{margin-bottom:0}
 .opt>span{color:var(--muted);font-size:13px}
-.opt .seg{display:grid;grid-template-columns:1fr 1fr;border-radius:14px}
+.opt .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-radius:14px}
 .opt .seg button{border-radius:11px;padding:7px 8px;line-height:1.25;min-height:44px}
 .opt .seg small{display:block;font-weight:500;font-size:12px;opacity:.75}
 .opt .seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg);box-shadow:none}
@@ -472,10 +472,11 @@ const DAYS=[
 
 const WX=[["Осло",-3,5],["Лердал",-2,6],["Восс",-4,4],["Гардангер",0,7],["Берген",1,8],["Перевали",-10,-2]];
 /* ======== STATE ======== */
-const S={ppl:7,stay:{N2:0,N3:0,N4:0},fav:{},who:"",car:[{ins:0,young:1,fast:1},{ins:0,young:1,fast:1}]};   /* who: чий бюджет показуємо, порожньо = середній; car: страховка, водій до 25, швидка зарядка */
+const S={ppl:7,stay:{N2:0,N3:0,N4:0},fav:{},who:"",car:[{ins:0,young:1,fast:.5},{ins:0,young:1,fast:.5}],v:5};   /* who: чий бюджет показуємо, порожньо = середній; car: страховка, водій до 25, частка швидкої зарядки (1, .5, 0) */
 /* v4: авто з 12 березня, у Воссі інші будинки. Зі старої версії беремо людей, «обране» й вибір житла, крім заміненого */
 try{const s=JSON.parse(localStorage.getItem("fjord-trip-v4")||"null");
-  if(s){S.ppl=s.ppl||7;Object.assign(S.stay,s.stay);S.fav=s.fav||{};if(FARES[s.who]) S.who=s.who;if(Array.isArray(s.car)) S.car.forEach((c,i)=>Object.assign(c,s.car[i]))}
+  if(s){S.ppl=s.ppl||7;Object.assign(S.stay,s.stay);S.fav=s.fav||{};if(FARES[s.who]) S.who=s.who;if(Array.isArray(s.car)){if(!s.v) s.car.forEach(o=>{if(o.fast===1) delete o.fast});   /* до v5 «швидка» була типовою, тепер 50/50 */
+    S.car.forEach((c,i)=>Object.assign(c,s.car[i]))}}
   else{const o=JSON.parse(localStorage.getItem("fjord-trip-v3")||"null");
     if(o){S.ppl=o.ppl||7;S.fav=o.fav||{};if(o.stay){S.stay.N2=o.stay.N2||0;S.stay.N4=o.stay.N4||0}}
     else S.fav=(JSON.parse(localStorage.getItem("fjord-trip-v2")||"{}")).fav||{}}}catch(e){}
@@ -562,11 +563,11 @@ function renderStays(){
     g.innerHTML=list.length?list.map((s,i)=>stayCard(s,i,k)).join(""):'<p class="note">Житло ще шукається.</p>';
   });
 }
-const chgCost=fast=>TRIP_KM*CHG.use/100*(fast?CHG.fast:CHG.home)*NOK;
+const chgCost=f=>TRIP_KM*CHG.use/100*(f*CHG.fast+(1-f)*CHG.home)*NOK;
 const overKm=()=>Math.max(0,TRIP_KM-CAR.km);
 /* Рядки рахунку за одне авто */
 const carBill=o=>[["Оренда, 4 дні",CAR.rent],o.young&&["Водій до 25 років",CAR.young],o.ins&&["Повна страховка",CAR.ins],
-  [`Зарядка, ${o.fast?"лише швидка":"лише вдома"}`,chgCost(o.fast)],overKm()&&[`Понад ліміт, ${overKm()} км`,overKm()*CAR.over],["Платні дороги",TOLL]].filter(Boolean);
+  [`Зарядка, ${o.fast===1?"лише швидка":o.fast?"50/50":"лише вдома"}`,chgCost(o.fast)],overKm()&&[`Понад ліміт, ${overKm()} км`,overKm()*CAR.over],["Платні дороги",TOLL]].filter(Boolean);
 const carTotal=o=>carBill(o).reduce((a,x)=>a+Math.round(x[1]),0);
 let tollsOpen=false;
 function renderCar(){
@@ -578,7 +579,7 @@ function renderCar(){
       <div>${c>1?`<div class="eyebrow">Авто ${i+1}</div>`:""}<h4>${esc(CAR.name)}</h4><p>або схоже · електро, автомат, ${CAR.seats} місць</p></div></div>
     <div>${sw(i,"ins","Страховка",[[0,"Без повної","0 €"],[1,"Повна","+"+eur(CAR.ins)]])}
       ${sw(i,"young","Водій",[[1,"До 25 років","+"+eur(CAR.young)],[0,"25 і старше","0 €"]])}
-      ${sw(i,"fast","Зарядка",[[1,"Швидка","~"+eur(chgCost(1))],[0,"Вдома","~"+eur(chgCost(0))]])}</div>
+      ${sw(i,"fast","Зарядка",[[1,"Швидка","~"+eur(chgCost(1))],[.5,"50/50","~"+eur(chgCost(.5))],[0,"Вдома","~"+eur(chgCost(0))]])}</div>
     <ul class="bill">${carBill(o).map(x=>`<li><span>${x[0]}</span><b>${eur(x[1])}</b></li>`).join("")}<li class="sum"><span>Разом за авто</span><b>${eur(carTotal(o))}</b></li></ul>
     <p class="fine">${o.ins?"Якщо щось станеться, платиш прокату, а страховка повертає гроші.":`За пошкодження чи крадіжку платимо до ${eur(CAR.excess)}.`} Застава ${eur(o.young?CAR.depYoung:CAR.dep)} на кредитній картці водія.</p>
     <div class="links"><a href="${o.young?CAR.urlYoung:CAR.url}" target="_blank" rel="noopener">DiscoverCars ↗</a></div></div>`};
@@ -590,7 +591,7 @@ function renderCar(){
         <li class="grp">Разом</li><li><span>Проїзди без знижки</span><b>${tollSum("full")} NOK</b></li><li><span>ПДВ 25 % за умовами Hertz</span><b>${Math.round(tollSum("full")*(TOLL_VAT-1))} NOK</b></li>
         <li class="sum"><span>На одне авто</span><b>${eur(TOLL)}</b></li></ul>
       <p class="fine">День 3 безкоштовний. Прокатом Thrifty в Норвегії керує Hertz, тому взяли його умови. Зі знижкою AutoPASS і без ПДВ було б ${eur(tollSum("tag")*NOK)}. Рахували для ночівлі у Фані й повернення в Осло після 17:00. У Бергені платний лише рух у бік центру, але виїзд через Strandkaien додасть 22 NOK.</p></details>
-    <p class="note">${esc(CAR.sup)}, ${esc(CAR.place)} · ${esc(CAR.when)}. У ціні ${CAR.km} км на авто, далі ${String(CAR.over).replace(".",",")} € за км, маршрут ~${TRIP_KM} км. Зарядка порахована на весь маршрут: ${CHG.use} кВт·год на 100 км, швидка ~${CHG.fast} NOK, вдома ~${String(CHG.home).replace(".",",")} NOK за кВт·год. Без паркінгу. Ціни на ${CAR.checked}.</p>`;
+    <p class="note">${esc(CAR.sup)}, ${esc(CAR.place)} · ${esc(CAR.when)}. У ціні ${CAR.km} км на авто, далі ${String(CAR.over).replace(".",",")} € за км, маршрут ~${TRIP_KM} км. Зарядка порахована на весь маршрут: ${CHG.use} кВт·год на 100 км, швидка ~${CHG.fast} NOK, вдома ~${String(CHG.home).replace(".",",")} NOK за кВт·год, 50/50 — половина енергії там і там. Без паркінгу. Ціни на ${CAR.checked}.</p>`;
 }
 
 /* ======== BUDGET ======== */
