@@ -100,6 +100,16 @@ h3.row-title small{font-weight:500;color:var(--muted);font-size:13px}
 .heart{position:absolute;top:10px;right:10px;width:34px;height:34px;border:0;background:none;padding:0}
 .heart svg{width:26px;height:26px;fill:rgba(0,0,0,.45);stroke:#fff;stroke-width:2}
 .heart[aria-pressed="true"] svg{fill:var(--accent)}
+.lovers{font-size:13px;font-weight:600;color:var(--accent);margin-top:2px}
+.lovers:empty{display:none}
+#meDlg{width:min(380px,calc(100vw - 32px));border:1px solid var(--line);border-radius:var(--r);background:var(--card);color:var(--fg);padding:20px;box-shadow:var(--shadow-strong)}
+#meDlg::backdrop{background:rgba(0,0,0,.55)}
+#meDlg h3{margin:0;font-size:18px}
+#meDlg p{margin:4px 0 14px;color:var(--muted);font-size:14px}
+#meDlg .names{display:flex;flex-wrap:wrap;gap:8px}
+#meDlg .names button{border:1px solid var(--line);background:none;color:var(--fg);border-radius:999px;padding:10px 16px;font-size:14px;font-weight:600}
+#meDlg .names button:hover{border-color:var(--fg)}
+#meDlg .names button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .badge{position:absolute;top:12px;left:12px;background:var(--card);color:var(--fg);font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;box-shadow:var(--shadow)}
 .meta{padding-top:10px;display:flex;flex-direction:column;gap:2px}
 .meta .l1{display:flex;justify-content:space-between;gap:8px;font-weight:600}
@@ -298,7 +308,7 @@ details.break .pop{right:0;max-height:calc(100dvh - 190px);overflow-y:auto;overs
     </div>
   </div>
   <div class="chips">
-    <span class="chip">🌡 −4…+6 °C</span><span class="chip">☀ ~12 год світла</span><span class="chip">🚗 ~1010 км по кільцю</span>
+    <span class="chip">🌡 −4…+6 °C</span><span class="chip">☀ ~12 год світла</span><span class="chip">🚗 ~1010 км по кільцю</span><button type="button" class="chip" id="meBtn"></button>
   </div>
   <section class="mapwrap" id="map-sec" aria-label="Мапа маршруту">
     <div class="map-head"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><h2>Маршрут на мапі</h2>
@@ -328,6 +338,7 @@ details.break .pop{right:0;max-height:calc(100dvh - 190px);overflow-y:auto;overs
   </div>
 </div>
 
+<dialog id="meDlg" aria-labelledby="meT"><h3 id="meT">Хто ти?</h3><p>Щоб усі бачили, кому що подобається. Запитаємо лише раз.</p><div class="names"></div></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 /* ======== DATA ======== */
@@ -510,7 +521,58 @@ function photo(key,alt){
   const p=P[key]; if(!p) return '<div class="noimg">Фото немає</div>';
   return `<img src="${IMG[p[0]]}" referrerpolicy="no-referrer" alt="${esc(alt)}" loading="lazy"><a class="cred" href="${W(p[1])}" target="_blank" rel="noopener">фото · Commons</a>`;
 }
-function favBtn(id){return `<button class="heart" data-fav="${esc(id)}" aria-pressed="${!!S.fav[id]}" aria-label="В обране">${heartSvg}</button>`}
+function favBtn(id){return `<button class="heart" data-fav="${esc(id)}" aria-pressed="${liked(id)}" aria-label="Подобається">${heartSvg}</button>`}
+const lovers=id=>`<div class="lovers" data-lovers="${esc(id)}">${loversText(id)}</div>`;
+
+/* ======== СПІЛЬНІ СЕРДЕЧКА ========
+   Firebase: norway2027/hearts/<ім'я>/<id картки>: true. Імена беремо з FARES, інші записи не показуємо.
+   Поки людина не сказала, хто вона, її сердечка лежать у S.fav цього браузера */
+const HEARTS="https://norway-dates-default-rtdb.europe-west1.firebasedatabase.app/norway2027/hearts";
+let hearts={},ME="",afterMe=null;
+try{hearts=JSON.parse(localStorage.getItem("fjord-hearts")||"{}")||{};const m=localStorage.getItem("fjord-me");if(FARES[m]) ME=m}catch(e){}
+const has=(who,id)=>!!(hearts[who]&&hearts[who][id]);
+const liked=id=>ME?has(ME,id):!!S.fav[id];
+const loversText=id=>{const l=Object.keys(FARES).filter(w=>has(w,id));return l.length?"♥ "+l.join(", "):""};
+function paintHearts(){
+  document.querySelectorAll(".heart").forEach(b=>b.setAttribute("aria-pressed",liked(b.dataset.fav)));
+  document.querySelectorAll("[data-lovers]").forEach(d=>{d.textContent=loversText(d.dataset.lovers)});
+  $("#meBtn").textContent=ME?`♥ Ти: ${ME}`:"♥ Хто ти?";
+}
+/* Запис за шляхом "/", "/ім'я" або "/ім'я/id"; null видаляє */
+function putHeart(path,v){
+  const k=path.split("/").filter(Boolean);
+  if(!k.length) hearts=v||{};
+  else if(k.length===1) hearts[k[0]]=v||{};
+  else{const o=hearts[k[0]]=hearts[k[0]]||{};if(v) o[k[1]]=true;else delete o[k[1]]}
+  try{localStorage.setItem("fjord-hearts",JSON.stringify(hearts))}catch(e){}
+  paintHearts();
+}
+const send=(path,method,body)=>fetch(`${HEARTS}/${path.map(encodeURIComponent).join("/")}.json`,{method,body:body===undefined?undefined:JSON.stringify(body)}).then(r=>{if(!r.ok) throw r.status});
+function setHeart(id,on){
+  const who=ME; putHeart(`/${who}/${id}`,on);
+  send([who,id],on?"PUT":"DELETE",on?true:undefined).catch(()=>{putHeart(`/${who}/${id}`,!on);
+    document.querySelectorAll(`[data-lovers="${id}"]`).forEach(d=>{d.textContent="Не збереглося, спробуй ще раз"});setTimeout(paintHearts,4000)});
+}
+function askMe(then){
+  afterMe=then||null;
+  $("#meDlg .names").innerHTML=Object.keys(FARES).map(w=>`<button type="button" data-me="${w}" aria-pressed="${w===ME}">${w}</button>`).join("");
+  $("#meDlg").showModal();
+}
+function chooseMe(w){
+  const first=!ME; ME=w; try{localStorage.setItem("fjord-me",w)}catch(e){}
+  /* сердечка, поставлені до знайомства, переносимо в спільні */
+  const old=first?Object.keys(S.fav).filter(id=>S.fav[id]&&document.querySelector(`[data-fav="${CSS.escape(id)}"]`)):[];
+  if(old.length){old.forEach(id=>putHeart(`/${w}/${id}`,true));
+    send([w],"PATCH",Object.fromEntries(old.map(id=>[id,true]))).then(()=>{S.fav={};save()}).catch(()=>{})}
+  $("#meDlg").close(); paintHearts(); if(afterMe) afterMe(); afterMe=null;
+}
+function watchHearts(){
+  paintHearts();
+  if(!window.EventSource){fetch(HEARTS+".json").then(r=>r.json()).then(v=>putHeart("/",v)).catch(()=>{});return}
+  const es=new EventSource(HEARTS+".json");
+  es.addEventListener("put",e=>{const m=JSON.parse(e.data);putHeart(m.path,m.data)});
+  es.addEventListener("patch",e=>{const m=JSON.parse(e.data);for(const k in m.data) putHeart(m.path+"/"+k,m.data[k])});
+}
 
 /* ======== RENDER ======== */
 function renderHero(){
@@ -537,6 +599,7 @@ function stayCard(s,i,key){
       <div class="muted">${esc(s.name)}</div>
       <div class="muted">${s.bedrooms?s.bedrooms+" спальні":""}${s.beds?" · "+s.beds+" ліжок":""}${s.why?" · "+esc(s.why):""}</div>
       <div class="price"><b>${eur(pp)}</b> <span class="muted">/ людина · ${uah(s.priceUah)} за ${s.nights||1} н.</span></div>
+      ${lovers(id)}
       <div class="links"><a href="${s.url}" target="_blank" rel="noopener">Airbnb ↗</a><a href="${M(s.lat&&s.lng?s.lat+","+s.lng:s.place+" Norway")}" target="_blank" rel="noopener">Мапа ↗</a></div>
       <button class="pick" data-stay="${key}:${i}" aria-pressed="${chosen}"${chosen?' title="Натисни ще раз, щоб скасувати"':""}>${chosen?"✓ Обрано":"Обрати"}</button>
     </div></div>`;
@@ -556,6 +619,7 @@ function renderDays(){
     if(d.places) h+=`<h3 class="row-title">Що бачимо</h3><div class="grid">${d.places.map(p=>`
       <div class="card"><div class="ph">${photo(p[0],p[1])}${favBtn("pl-"+p[0])}</div>
       <div class="meta"><div class="l1"><span>${esc(p[1])}</span></div><div class="muted">${esc(p[2])}</div>
+      ${lovers("pl-"+p[0])}
       <div class="links"><a href="${M(p[3])}" target="_blank" rel="noopener">Google Maps ↗</a></div></div></div>`).join("")}</div>`;
     if(d.tip) h+=`<p class="note">💡 ${esc(d.tip)}</p>`;
     if(d.stays) h+=`<h3 class="row-title">Де ночуємо <small>${STAYS[d.stays].length?"дешевше, ніж у туристичних центрах":"шукаю варіанти…"}</small></h3><div class="grid" data-stays="${d.stays}"></div>`;
@@ -640,7 +704,9 @@ document.addEventListener("click",e=>{
   closeTips(t); if(!t) return;
   if(t.dataset.tip!==undefined){t.setAttribute("aria-expanded",t.classList.toggle("on"));return}
   if(t.tagName==="A") return;
-  if(t.dataset.fav){S.fav[t.dataset.fav]=!S.fav[t.dataset.fav];t.setAttribute("aria-pressed",S.fav[t.dataset.fav]);save();return}
+  if(t.dataset.fav){const id=t.dataset.fav,on=!liked(id);ME?setHeart(id,on):askMe(()=>setHeart(id,on));return}
+  if(t.dataset.me){chooseMe(t.dataset.me);return}
+  if(t.id==="meBtn"){askMe();return}
   if(t.dataset.stay){const[k,i]=t.dataset.stay.split(":");S.stay[k]=S.stay[k]===+i?null:+i;save();renderStays();budget();return}
   if(t.dataset.car){const[i,k,v]=t.dataset.car.split(":");S.car[i][k]=+v;save();renderCar();budget();document.querySelector(`[data-car="${t.dataset.car}"]`).focus({preventScroll:true});return}
   if(t.dataset.who!==undefined){S.who=t.dataset.who;save();budget();return}
@@ -800,7 +866,8 @@ function focusMap(id){
 
 /* ======== BOOT ======== */
 $("#whoF").innerHTML=["",...Object.keys(FARES)].map(w=>`<button type="button" data-who="${w}" aria-pressed="false">${w||"У середньому"}</button>`).join("");
-renderHero(); renderCats(); renderDays(); initMap(); budget();
+renderHero(); renderCats(); renderDays(); initMap(); budget(); watchHearts();
+$("#meDlg").addEventListener("click",e=>{if(e.target.id==="meDlg") e.target.close()});
 document.querySelectorAll("section.day").forEach(s=>io.observe(s));
 if(location.hash) setTimeout(()=>go(location.hash.slice(1)),50);
 window.addEventListener("hashchange",()=>go(location.hash.slice(1)));
