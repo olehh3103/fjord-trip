@@ -249,6 +249,20 @@ details.break .pop{right:0;max-height:calc(100dvh - 190px);overflow-y:auto;overs
 .bill .sum b{font-weight:800}
 .car .fine{margin:0;font-size:12.5px}
 .car .links{margin-top:auto}
+/* «i» з поясненням: мишею при наведенні, дотиком або клавіатурою — кліком */
+.has-tip{position:relative}
+.has-tip>span{display:inline-flex;align-items:center}
+.i{display:inline-grid;place-items:center;position:relative;width:17px;height:17px;margin-left:6px;padding:0;border:1.5px solid currentColor;border-radius:50%;background:none;color:var(--muted);font:700 11px/1 var(--font);flex:none;cursor:help}
+.i::after{content:"";position:absolute;inset:-9px}   /* більша зона для пальця */
+.i:hover,.i.on{color:var(--fg)}
+.tip{position:absolute;left:0;bottom:calc(100% + 8px);z-index:6;width:min(100%,340px);padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);box-shadow:var(--shadow-strong);font-size:13px;font-weight:400;line-height:1.45;opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity .15s,transform .15s,visibility .15s;pointer-events:none}
+.tip b{white-space:nowrap}
+.i.on+.tip{opacity:1;visibility:visible;transform:none}
+@media (hover:hover){.i:hover+.tip{opacity:1;visibility:visible;transform:none}}
+@media (prefers-reduced-motion:reduce){.tip{transition:none}}
+.dep{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:14px}
+.dep b{font-weight:700;font-variant-numeric:tabular-nums}
+.dep small{grid-column:1/-1;color:var(--muted);font-size:12.5px}
 .cars-sum{margin:12px 0 0;font-size:16px}
 .tolls{margin-top:10px;max-width:560px}
 .tolls summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 0}
@@ -565,23 +579,26 @@ function renderStays(){
 }
 const chgCost=f=>TRIP_KM*CHG.use/100*(f*CHG.fast+(1-f)*CHG.home)*NOK;
 const overKm=()=>Math.max(0,TRIP_KM-CAR.km);
-/* Рядки рахунку за одне авто */
+const dec=x=>String(x).replace(".",",");
+const info=(label,html)=>`<button type="button" class="i" data-tip aria-expanded="false" aria-label="${label}">i</button><span class="tip" role="note">${html}</span>`;
+/* Рядки рахунку за одне авто: назва, €, пояснення для «i» */
 const carBill=o=>[["Оренда, 4 дні",CAR.rent],o.young&&["Водій до 25 років",CAR.young],o.ins&&["Повна страховка",CAR.ins],
-  [`Зарядка, ${o.fast===1?"лише швидка":o.fast?"50/50":"лише вдома"}`,chgCost(o.fast)],overKm()&&[`Понад ліміт, ${overKm()} км`,overKm()*CAR.over],["Платні дороги",TOLL]].filter(Boolean);
+  [`Зарядка, ${o.fast===1?"лише швидка":o.fast?"50/50":"лише вдома"}`,chgCost(o.fast)],overKm()&&[`Понад ліміт, ${overKm()} км`,overKm()*CAR.over,`У ціну оренди входить ${CAR.km} км на авто, а наш маршрут ~${TRIP_KM} км. За кожен зайвий км прокат бере ${dec(CAR.over)} €: ${overKm()} × ${dec(CAR.over)} = <b>${eur(overKm()*CAR.over)}</b>.`],["Платні дороги",TOLL]].filter(Boolean);
 const carTotal=o=>carBill(o).reduce((a,x)=>a+Math.round(x[1]),0);
 let tollsOpen=false;
 function renderCar(){
   const old=$("#carBox .tolls"); if(old) tollsOpen=old.open;   /* розкритий список не закривається після перемикача */
   const c=cars(), el=$("#carBox"); if(!el) return;
   const sw=(i,k,label,opts)=>`<div class="opt"><span>${label}</span><div class="seg" role="group" aria-label="${label}, авто ${i+1}">${opts.map(([v,t,sub])=>`<button data-car="${i}:${k}:${v}" aria-pressed="${S.car[i][k]===v}">${t}<small>${sub}</small></button>`).join("")}</div></div>`;
-  const card=i=>{const o=S.car[i];return `<div class="car">
+  const card=i=>{const o=S.car[i],dep=o.young?CAR.depYoung:CAR.dep;return `<div class="car">
     <div class="car-top"><div class="pic"><img src="${CAR.img}" alt="${esc(CAR.name)}" referrerpolicy="no-referrer" loading="lazy"></div>
       <div>${c>1?`<div class="eyebrow">Авто ${i+1}</div>`:""}<h4>${esc(CAR.name)}</h4><p>або схоже · електро, автомат, ${CAR.seats} місць</p></div></div>
     <div>${sw(i,"ins","Страховка",[[0,"Без повної","0 €"],[1,"Повна","+"+eur(CAR.ins)]])}
       ${sw(i,"young","Водій",[[1,"До 25 років","+"+eur(CAR.young)],[0,"25 і старше","0 €"]])}
       ${sw(i,"fast","Зарядка",[[1,"Швидка","~"+eur(chgCost(1))],[.5,"50/50","~"+eur(chgCost(.5))],[0,"Вдома","~"+eur(chgCost(0))]])}</div>
-    <ul class="bill">${carBill(o).map(x=>`<li><span>${x[0]}</span><b>${eur(x[1])}</b></li>`).join("")}<li class="sum"><span>Разом за авто</span><b>${eur(carTotal(o))}</b></li></ul>
-    <p class="fine">${o.ins?"Якщо щось станеться, платиш прокату, а страховка повертає гроші.":`За пошкодження чи крадіжку платимо до ${eur(CAR.excess)}.`} Застава ${eur(o.young?CAR.depYoung:CAR.dep)} на кредитній картці водія.</p>
+    <ul class="bill">${carBill(o).map(x=>`<li${x[2]?' class="has-tip"':""}><span>${x[0]}${x[2]?info("Що таке понад ліміт",x[2]):""}</span><b>${eur(x[1])}</b></li>`).join("")}<li class="sum"><span>Разом за авто</span><b>${eur(carTotal(o))}</b></li></ul>
+    <div class="dep has-tip"><span>Страховий внесок${info("Що таке страховий внесок",`Прокат блокує <b>${eur(dep)}</b> на кредитній картці водія, коли забираємо авто, і повертає після здачі, якщо все гаразд. ${o.ins?"Якщо авто пошкодять чи вкрадуть, спершу платимо прокату, а повна страховка повертає гроші.":`Без повної страховки за пошкодження чи крадіжку платимо до <b>${eur(CAR.excess)}</b>.`}`)}</span><b>${eur(dep)}</b>
+      <small>Повернуть після здачі авто, у суму не входить</small></div>
     <div class="links"><a href="${o.young?CAR.urlYoung:CAR.url}" target="_blank" rel="noopener">DiscoverCars ↗</a></div></div>`};
   const list=S.car.slice(0,c), sum=list.reduce((a,o)=>a+carTotal(o),0);
   el.innerHTML=`<div class="cars${c>1?"":" one"}">${list.map((_,i)=>card(i)).join("")}</div>
@@ -616,8 +633,12 @@ function budget(){
 }
 
 /* ======== EVENTS ======== */
+const closeTips=but=>document.querySelectorAll(".i.on").forEach(b=>{if(b!==but){b.classList.remove("on");b.setAttribute("aria-expanded","false")}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape") closeTips()});
 document.addEventListener("click",e=>{
-  const t=e.target.closest("button,a"); if(!t) return;
+  const t=e.target.closest("button,a");
+  closeTips(t); if(!t) return;
+  if(t.dataset.tip!==undefined){t.setAttribute("aria-expanded",t.classList.toggle("on"));return}
   if(t.tagName==="A") return;
   if(t.dataset.fav){S.fav[t.dataset.fav]=!S.fav[t.dataset.fav];t.setAttribute("aria-pressed",S.fav[t.dataset.fav]);save();return}
   if(t.dataset.stay){const[k,i]=t.dataset.stay.split(":");S.stay[k]=S.stay[k]===+i?null:+i;save();renderStays();budget();return}
