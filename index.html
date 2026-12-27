@@ -211,6 +211,8 @@ details.break .pop{right:0;max-height:calc(100dvh - 190px);overflow-y:auto;overs
 .leaflet-container{font-family:var(--font);background:var(--surface)}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--card);color:var(--fg);box-shadow:var(--shadow-strong)}
 .leaflet-popup-content{margin:12px 14px;min-width:190px}
+.leaflet-popup-tip-container{transform:translateX(var(--tip,0px))}
+.leaflet-popup.below .leaflet-popup-tip-container{top:-19px;transform:translateX(var(--tip,0px)) rotate(180deg)}
 .leaflet-popup-content img{width:100%;height:110px;object-fit:cover;border-radius:10px;display:block;margin-bottom:8px}
 .leaflet-popup-content b{display:block;font-size:14px}
 .leaflet-popup-content span{color:var(--muted);font-size:13px;display:block}
@@ -683,6 +685,36 @@ const FULL_STOPS=["Fagernes","Borgund Stave Church","Stegastein","Flåm","Gudvan
 function renderFullRoute(){
   $("#fullRoute").href=R("Oslo","Oslo",FULL_STOPS);
 }
+/* Картка точки: мишею відкривається при наведенні, клік закріплює її; на телефоні, як і раніше, дотиком */
+const canHover=matchMedia("(hover:hover) and (pointer:fine)").matches;
+let hoverT=0,pinned=null;
+function hoverPopup(l){
+  const p=l.getPopup(),r=l instanceof L.Marker?15:9;
+  const later=()=>{if(pinned===l) return;clearTimeout(hoverT);hoverT=setTimeout(()=>{if(pinned!==l) l.closePopup()},250)};
+  l.off("click",l._openPopup);
+  l.on("click",e=>{
+    L.DomEvent.stop(e); clearTimeout(hoverT);
+    if(pinned===l){pinned=null;l.closePopup();return}
+    pinned=l; if(!l.isPopupOpen()) l.openPopup(); if(canHover) placePopup(p,r);
+  });
+  p.on("remove",()=>setTimeout(()=>{if(pinned===l&&!l.isPopupOpen()) pinned=null},0));
+  if(!canHover) return;
+  p.options.autoPan=false;   /* мапа не має тікати з-під курсора */
+  l.on("mouseover",()=>{clearTimeout(hoverT);if(l.isPopupOpen()) return;pinned=null;l.openPopup();placePopup(p,r)});
+  l.on("mouseout",later);
+  p.on("add",()=>{const el=p.getElement();if(el.dataset.hov) return;el.dataset.hov=1;
+    el.addEventListener("mouseenter",()=>clearTimeout(hoverT));el.addEventListener("mouseleave",later)});
+}
+/* Якщо зверху або збоку картка не влазить у мапу, ставимо її під точку чи зсуваємо */
+function placePopup(p,r){   /* r — радіус точки, щоб картка її не накривала */
+  const el=p.getElement(); if(!el) return;
+  const s=map.getSize(),pt=map.latLngToContainerPoint(p.getLatLng()),h=el.offsetHeight,w=el.offsetWidth;
+  const above=pt.y-13-r-h,below=above<6&&s.y-pt.y>pt.y,top=below?pt.y+13+r:above;
+  const left=pt.x-w/2,min=top<90?56:6,lim=w/2-26;   /* зліва вгорі кнопки + і − */
+  const dx=Math.round(Math.max(-lim,Math.min(lim,left<min?min-left:Math.min(0,s.x-6-left-w))));
+  el.classList.toggle("below",below); el.style.setProperty("--tip",-dx+"px");
+  p.options.offset=[dx,below?h+33+r:7-r]; p.update();
+}
 function drawMap(){
   renderFullRoute();
   if(!map) return;
@@ -713,6 +745,7 @@ function drawMap(){
     add(id,L.marker([a[0],a[1]],{icon:L.divIcon({className:"",html:'<div class="pin">✈️</div>',iconSize:[30,30],iconAnchor:[15,15]})})
       .bindPopup(popup("",a[2],t,`<a href="${M(a[2]+" airport")}" target="_blank" rel="noopener">Google Maps ↗</a>`)));
   });
+  for(const k in groups) groups[k].forEach(l=>{if(l.getPopup()) hoverPopup(l)});
   if(!mapFitted){focusMap("all");mapFitted=true} else paintMap();
 }
 let focus="all";
