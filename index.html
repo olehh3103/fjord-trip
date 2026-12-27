@@ -413,6 +413,8 @@ const CAR={name:"Volkswagen ID.4",sup:"Thrifty",place:"Oslo S, центр",when:
   img:"https://www.discovercars.com/images/car/8843/296.png",
   urlYoung:"https://www.discovercars.com/offer/42cda640-26e9-4115-aec4-dc0e48455895-U6E6?sq=eyJQaWNrdXBMb2NhdGlvbklkIjozNTk0MTAsIkRyb3BPZmZMb2NhdGlvbklkIjozNTk0MTAsIlBpY2t1cERhdGVUaW1lIjoiMjAyNy0wMy0xMlQxMTowMDowMCIsIkRyb3BPZmZEYXRlVGltZSI6IjIwMjctMDMtMTVUMjA6MDA6MDAiLCJSZXNpZGVuY2VDb3VudHJ5IjoiSVQiLCJEcml2ZXJBZ2UiOjIyLCJIYXNoIjoiN2MwYzU4YTM5YzAyZDFlMTcwNTZiZjUyODVmNjZiNzMifQ%3D%3D",
   url:"https://www.discovercars.com/offer/fa34a9e8-c682-4d7a-a657-a41f2bfa803c-42NJ?sq=eyJQaWNrdXBMb2NhdGlvbklkIjozNTk0MTAsIkRyb3BPZmZMb2NhdGlvbklkIjozNTk0MTAsIlBpY2t1cERhdGVUaW1lIjoiMjAyNy0wMy0xMlQxMTowMDowMCIsIkRyb3BPZmZEYXRlVGltZSI6IjIwMjctMDMtMTVUMjA6MDA6MDAiLCJSZXNpZGVuY2VDb3VudHJ5IjoiSVQiLCJEcml2ZXJBZ2UiOjI1LCJIYXNoIjoiNzg2NGM3NGEwYzgyOWE3ZmU1NDliM2NiNWJmMTIyYzIifQ%3D%3D"};
+/* Хто за кермом якого авто. Від віку залежить доплата «до 25» */
+const DRIVERS=[{of:"Олега",age:"22 роки"},{of:"Марка",age:"25 років"}];
 /* Зарядка: 25 кВт·год/100 км узимку (ev-database: 21–27 при −10°); NOK за кВт·год: швидка без підписки 4,75–6,79 (вересень 2026), вдома 1,23 (Vegvesen, липень–вересень 2026) */
 const CHG={use:25,fast:6,home:1.23};
 /* Платні дороги на одне електроавто, NOK. full — ціна без угоди AutoPASS, tag — зі знижкою AutoPASS для електро.
@@ -513,10 +515,11 @@ const DAYS=[
 
 const WX=[["Осло",-3,5],["Лердал",-2,6],["Восс",-4,4],["Гардангер",0,7],["Берген",1,8],["Перевали",-10,-2]];
 /* ======== STATE ======== */
-const S={ppl:7,stay:{N2:0,N3:0,N4:0},fav:{},who:"",car:[{ins:0,young:1,fast:.5},{ins:0,young:1,fast:.5}],v:5};   /* who: чий бюджет показуємо, порожньо = середній; car: страховка, водій до 25, частка швидкої зарядки (1, .5, 0) */
+const S={ppl:7,stay:{N2:0,N3:0,N4:0},fav:{},who:"",car:[{ins:1,young:1,fast:.5},{ins:1,young:0,fast:.5}],v:6};   /* who: чий бюджет показуємо, порожньо = середній; car: страховка, водій до 25, частка швидкої зарядки (1, .5, 0) */
 /* v4: авто з 12 березня, у Воссі інші будинки. Зі старої версії беремо людей, «обране» й вибір житла, крім заміненого */
 try{const s=JSON.parse(localStorage.getItem("fjord-trip-v4")||"null");
   if(s){S.ppl=s.ppl||7;Object.assign(S.stay,s.stay);S.fav=s.fav||{};if(FARES[s.who]) S.who=s.who;if(Array.isArray(s.car)){if(!s.v) s.car.forEach(o=>{if(o.fast===1) delete o.fast});   /* до v5 «швидка» була типовою, тепер 50/50 */
+    if(!(s.v>=6)) s.car.forEach(o=>{delete o.ins;delete o.young});   /* з v6 типова повна страховка, а водії Олег (22) і Марко (25) */
     S.car.forEach((c,i)=>Object.assign(c,s.car[i]))}}
   else{const o=JSON.parse(localStorage.getItem("fjord-trip-v3")||"null");
     if(o){S.ppl=o.ppl||7;S.fav=o.fav||{};if(o.stay){S.stay.N2=o.stay.N2||0;S.stay.N4=o.stay.N4||0}}
@@ -703,10 +706,10 @@ let tollsOpen=false;
 function renderCar(){
   const old=$("#carBox .tolls"); if(old) tollsOpen=old.open;   /* розкритий список не закривається після перемикача */
   const c=cars(), el=$("#carBox"); if(!el) return;
-  const sw=(i,k,label,opts)=>`<div class="opt"><span>${label}</span><div class="seg" role="group" aria-label="${label}, авто ${i+1}">${opts.map(([v,t,sub])=>`<button data-car="${i}:${k}:${v}" aria-pressed="${S.car[i][k]===v}">${t}<small>${sub}</small></button>`).join("")}</div></div>`;
+  const sw=(i,k,label,opts)=>`<div class="opt"><span>${label}</span><div class="seg" role="group" aria-label="${label}, авто ${DRIVERS[i].of}">${opts.map(([v,t,sub])=>`<button data-car="${i}:${k}:${v}" aria-pressed="${S.car[i][k]===v}">${t}<small>${sub}</small></button>`).join("")}</div></div>`;
   const card=i=>{const o=S.car[i],dep=o.young?CAR.depYoung:CAR.dep;return `<div class="car">
     <div class="car-top"><div class="pic"><img src="${CAR.img}" alt="${esc(CAR.name)}" referrerpolicy="no-referrer" loading="lazy"></div>
-      <div>${c>1?`<div class="eyebrow">Авто ${i+1}</div>`:""}<h4>${esc(CAR.name)}</h4><p>або схоже · електро, автомат, ${CAR.seats} місць</p></div></div>
+      <div><div class="eyebrow">Авто ${DRIVERS[i].of} · ${DRIVERS[i].age}</div><h4>${esc(CAR.name)}</h4><p>або схоже · електро, автомат, ${CAR.seats} місць</p></div></div>
     <div>${sw(i,"ins","Страховка",[[0,"Без повної","0 €"],[1,"Повна","+"+eur(CAR.ins)]])}
       ${sw(i,"young","Водій",[[1,"До 25 років","+"+eur(CAR.young)],[0,"25 і старше","0 €"]])}
       ${sw(i,"fast","Зарядка",[[1,"Швидка","~"+eur(chgCost(1))],[.5,"50/50","~"+eur(chgCost(.5))],[0,"Вдома","~"+eur(chgCost(0))]])}</div>
