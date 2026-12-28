@@ -229,6 +229,7 @@ details.break .pop{right:0;max-height:calc(100dvh - 190px);overflow-y:auto;overs
 .fl .muted{color:var(--muted);font-size:14px}
 .fl .maybe b,.fl .maybe .who{color:var(--muted)}
 @media (max-width:640px){.fl li{grid-template-columns:112px 1fr}.fl .muted{grid-column:2}}
+#map.moving .leaflet-interactive{pointer-events:none!important}   /* поки мапа рухається, картки не вискакують */
 #map.dim:not(.sat) .leaflet-tile-pane{filter:brightness(.72) contrast(1.05) saturate(.85)}
 #map{height:440px;border-radius:var(--r);border:1px solid var(--line);background:var(--surface);z-index:0}
 .leaflet-container{font-family:var(--font);background:var(--surface)}
@@ -934,7 +935,7 @@ function initMap(){
   const note=$("#mapnote");
   if(!window.L){note.hidden=false;note.textContent="Мапа не завантажилась. Відкрий сайт olehh3103.github.io/fjord-trip.";return}
   map=L.map("map",{scrollWheelZoom:false,zoomControl:true,zoomSnap:0.25,zoomDelta:0.5});
-  pinchZoom(map);
+  trackpad(map);
   const dark=document.documentElement.dataset.theme?document.documentElement.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;
   const esri=s=>`https://server.arcgisonline.com/ArcGIS/rest/services/${s}/MapServer/tile/{z}/{y}/{x}`;
   const attr='Tiles &copy; <a href="https://www.esri.com/" target="_blank" rel="noopener">Esri</a> — Esri, HERE, Garmin, OpenStreetMap, USGS';
@@ -950,21 +951,36 @@ function initMap(){
     DAYS.map(d=>`<button aria-pressed="false" data-mf="${d.id}">День ${dayNo(d.id)}</button>`).join("");
   drawMap();
 }
-/* Trackpad pinch (ctrl+wheel in Chrome/Firefox/Edge, gesture events in Safari) and Ctrl/Cmd+wheel zoom the map, not the page.
-   A plain two-finger scroll still scrolls the page. */
-function pinchZoom(m){
-  const el=m.getContainer(); let acc=0,pt=null,raf=0,g0=null;
-  const apply=()=>{raf=0;const z=Math.max(3,Math.min(18,m.getZoom()-acc*0.012));acc=0;m.setZoomAround(pt,z,{animate:false})};
+/* Трекпад: щипок (ctrl+wheel, у Safari — gesture) зумить мапу під курсором, рух двома пальцями тягне її в будь-який бік.
+   Якщо сторінку почали гортати поза мапою, гортання триває, коли курсор заходить на мапу. Звичайне коліщатко миші гортає сторінку, з Ctrl/Cmd зумить */
+function trackpad(m){
+  const el=m.getContainer(), GAP=180;
+  let raf=0,last=0,mine=false,idle=0,dx=0,dy=0,zoom=null,pt=null,at=null;
+  const busy=()=>{el.classList.add("moving");clearTimeout(idle);idle=setTimeout(end,GAP)};
+  const end=()=>{el.classList.remove("moving");if(raf){cancelAnimationFrame(raf);frame()} if(zoom!==null){zoom=null;m._moveEnd(true)}};
+  /* Рухаємо самі, без setZoom: той округлює до zoomSnap, і повільний щипок губився */
+  const frame=()=>{raf=0;
+    if(zoom!==null){m._move(m.unproject(m.project(at,zoom).subtract(pt.subtract(m.getSize().divideBy(2))),zoom),zoom,{pinch:true,round:false});return}
+    const x=Math.trunc(dx),y=Math.trunc(dy); if(x||y){dx-=x;dy-=y;m.panBy([x,y],{animate:false})}};
+  const draw=()=>{if(!raf) raf=requestAnimationFrame(frame)};
+  const zoomBy=(e,d)=>{
+    if(zoom===null){m._stop();dx=dy=0;zoom=m.getZoom();pt=m.mouseEventToContainerPoint(e);at=m.containerPointToLatLng(pt);m._moveStart(true,false)}
+    zoom=Math.max(3,Math.min(18,zoom+d)); busy(); draw()};
+  const isMouse=e=>!e.deltaX&&e.wheelDeltaY&&e.wheelDeltaY%120===0&&Math.abs(e.wheelDeltaY+3*e.deltaY)>1;
+  addEventListener("wheel",e=>{const t=performance.now(); if(t-last>GAP) mine=el.contains(e.target)&&!isMouse(e); last=t},{capture:true,passive:true});
   el.addEventListener("wheel",e=>{
-    if(!(e.ctrlKey||e.metaKey)) return;
-    e.preventDefault();
-    acc+=e.deltaMode===1?e.deltaY*16:e.deltaY; pt=m.mouseEventToContainerPoint(e);
-    if(!raf) raf=requestAnimationFrame(apply);
-  },{passive:false});
-  if(navigator.maxTouchPoints>0) return; /* phones/tablets: Leaflet's own touch zoom handles pinch */
-  el.addEventListener("gesturestart",e=>{e.preventDefault();g0=m.getZoom();pt=m.mouseEventToContainerPoint(e)},{passive:false});
-  el.addEventListener("gesturechange",e=>{e.preventDefault();if(g0==null) return;m.setZoomAround(pt,Math.max(3,Math.min(18,g0+Math.log2(e.scale))),{animate:false})},{passive:false});
-  el.addEventListener("gestureend",e=>{e.preventDefault();g0=null},{passive:false});
+    const k=e.deltaMode===1?16:1;
+    if(e.ctrlKey||e.metaKey){e.preventDefault();e.stopPropagation();zoomBy(e,-Math.max(-40,Math.min(40,e.deltaY*k))*.02);return}
+    if(!mine||!e.cancelable) return;
+    e.preventDefault(); e.stopPropagation();
+    if(zoom!==null) end();
+    dx+=e.deltaX*k; dy+=e.deltaY*k; busy(); draw();
+  },{capture:true,passive:false});
+  if(navigator.maxTouchPoints>0) return;   /* телефон і планшет: щипок обробляє сам Leaflet */
+  let g=1;
+  el.addEventListener("gesturestart",e=>{e.preventDefault();g=1},{passive:false});
+  el.addEventListener("gesturechange",e=>{e.preventDefault();zoomBy(e,Math.log2(e.scale/g)*1.3);g=e.scale},{passive:false});
+  el.addEventListener("gestureend",e=>e.preventDefault(),{passive:false});
 }
 const groups={};
 function renderFullRoute(){
