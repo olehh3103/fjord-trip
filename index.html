@@ -425,12 +425,14 @@ const CAR_OSLO={days:4,name:"Volkswagen ID.4",sup:"Thrifty",place:"Oslo S, це�
   rent:146,young:48.87,ins:66.78,excess:1880,depYoung:470,dep:420,km:800,over:0.24,checked:"26.12.2026",
   tollNote:t=>`День 3 безкоштовний. Прокатом Thrifty в Норвегії керує Hertz, тому взяли його умови. Зі знижкою AutoPASS і без ПДВ було б ${t}. Рахували для ночівлі у Фані й повернення в Осло після 17:00. У Бергені платний лише рух у бік центру, але виїзд через Strandkaien додасть 22 NOK.`,
   img:"https://www.discovercars.com/images/car/8843/296.png",
-  url:"https://www.discovercars.com/norway/oslo/oslo-central-railway-station"};   /* посилання на саму пропозицію за день дає 404, тому сторінка пункту видачі */
+  loc:359410,from:"2027-03-12T11:00:00",to:"2027-03-15T20:00:00"};
+/* Пошук DiscoverCars одразу на наші дати. Посилання на саму пропозицію за день дає 404, а сторінка пункту видачі підставляє чужі дати, тому щоразу новий пошук */
+const carSearch=age=>`https://www.discovercars.com/search/${crypto.randomUUID()}?sq=${encodeURIComponent(btoa(JSON.stringify({PickupLocationId:CAR.loc,DropOffLocationId:CAR.loc,PickupDateTime:CAR.from,DropOffDateTime:CAR.to,ResidenceCountry:"UA",DriverAge:age,Hash:""})))}&searchVersion=2`;
 /* Варіант «потяг + авто в Бергені»: той самий ID.4 (клас Intermediate Crossover, 4x4) від Thrifty, видача в місті, DiscoverCars 28.12.2026. over невідома, сторінка її не показує */
 const CAR_BERGEN={days:3,name:"Volkswagen ID.4",sup:"Thrifty",place:"Bergen Kronstad, місто",when:"пт 12 березня, 14:00 → пн 15 березня, 14:00",seats:5,
   rent:148.82,young:36.74,ins:62.75,excess:1885,depYoung:460,dep:425,km:600,over:null,checked:"28.12.2026",
   tollNote:t=>`Платний лише в'їзд у Берген: на дні 2, коли їдемо з прокату в центр, і на дні 5, коли вертаємо авто. Кілька пунктів за одну годину рахують як один проїзд. Умови взяли ті самі, що й для Осло: без знижки плюс ПДВ. Зі знижкою AutoPASS і без ПДВ було б ${t}.`,
-  img:CAR_OSLO.img,url:"https://www.discovercars.com/norway/bergen/bergen-kronstad"};
+  img:CAR_OSLO.img,loc:360536,from:"2027-03-12T14:00:00",to:"2027-03-15T14:00:00"};
 /* Хто за кермом якого авто. Від віку залежить доплата «до 25» */
 const DRIVERS=[{of:"Олега",age:"22 роки"},{of:"Марка",age:"25 років"}];
 /* Зарядка: 25 кВт·год/100 км узимку (ev-database: 21–27 при −10°); NOK за кВт·год: швидка без підписки 4,75–6,79 (вересень 2026), вдома 1,23 (Vegvesen, липень–вересень 2026) */
@@ -820,7 +822,7 @@ function renderCar(){
     <ul class="bill">${carBill(o).map(x=>`<li${x[2]?' class="has-tip"':""}><span>${x[0]}${x[2]?info("Що таке понад ліміт",x[2]):""}</span><b>${eur(x[1])}</b></li>`).join("")}<li class="sum"><span>Разом за авто</span><b>${eur(carTotal(o))}</b></li></ul>
     <div class="dep has-tip"><span>Страховий внесок${info("Що таке страховий внесок",`Прокат блокує <b>${eur(dep)}</b> на кредитній картці водія, коли забираємо авто, і повертає після здачі, якщо все гаразд. ${o.ins?"Якщо авто пошкодять чи вкрадуть, спершу платимо прокату, а повна страховка повертає гроші.":`Без повної страховки за пошкодження чи крадіжку платимо до <b>${eur(CAR.excess)}</b>.`}`)}</span><b>${eur(dep)}</b>
       <small>Повернуть після здачі авто, у суму не входить</small></div>
-    <div class="links"><a href="${CAR.url}" target="_blank" rel="noopener">DiscoverCars ↗</a></div></div>`};
+    <div class="links"><a href="${carSearch(o.young?22:25)}" target="_blank" rel="noopener">DiscoverCars на 12–15 березня ↗</a></div></div>`};
   const list=S.car.slice(0,c), sum=list.reduce((a,o)=>a+carTotal(o),0);
   el.innerHTML=`<div class="cars${c>1?"":" one"}">${list.map((_,i)=>card(i)).join("")}</div>
     <p class="cars-sum">${c>1?`<b>${eur(sum)}</b> за ${c} авто · `:""}<b>${eur(sum/S.ppl)}</b> / людина</p>
