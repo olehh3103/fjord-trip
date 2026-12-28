@@ -551,7 +551,7 @@ const DAYS_OSLO=[
   route:[R("Voss","Bryggen Bergen",["Tvindefossen"]),"Маршрут у Google Maps"],
   places:[["tvinde","Tvindefossen","110 м, просто біля E16","Tvindefossen"],
           ["bryggen","Брюгген","Ганзейська набережна, ЮНЕСКО","Bryggen Bergen"],
-          ["floibanen","Fløibanen","Фунікулер на Fløyen · ~180 NOK туди-назад","Fløibanen"],
+          ["floibanen","Fløibanen","Фунікулер на Fløyen · 150 NOK туди-назад","Fløibanen"],
           ["floyen","Fløyen","Вид на все місто","Fløyen"]],
   tip:"У Бергені дощ майже через день: беріть дощовики, парасолі вітер ламає.",
   stays:"N4"},
@@ -871,8 +871,8 @@ function calc(){
   const list=S.car.slice(0,c), car=list.reduce((a,o)=>a+carTotal(o),0)/n;
   let st=0,nights=0; plan.nights.forEach(([k])=>{const s=STAYS[k][S.stay[k]]; if(s){st+=s.priceUah*UAH;nights++}});
   st/=n;
-  /* Flåmsbana туди-назад 675 NOK: norwaysbest.com на 13.03.2027, 28.12.2026 */
-  const fun=(675+180)*NOK, dr=ferryDrivers(), drives=dr.includes(S.who), local=(2*130+260+(tr?tr.tram:0))*NOK, food=30*7;
+  /* Flåmsbana туди-назад 675 NOK: norwaysbest.com на 13.03.2027; Fløibanen туди-назад 150 NOK: booking.floyen.no на 14.03.2027. Перевірено 28.12.2026 */
+  const fun=(675+150)*NOK, dr=ferryDrivers(), drives=dr.includes(S.who), local=(2*130+260+(tr?tr.tram:0))*NOK, food=30*7;
   const row=(t,k)=>{const[p,h]=fare(k,S.who);return [`${t}<small>${h}</small>`,p]};
   const rows=[row("✈ Рейс в Осло","out"),row("✈ Рейс додому","back"),...(tr?[["🚆 Потяг Осло – Берген – Осло<small>найдешевший тариф, 28.12</small>",(tr.out+tr.back)/tr.n*NOK]]:[]),[`🚗 Авто${list.some(o=>o.ins)?", страховка":""}, зарядка, платні дороги`,car],[nights===3?"🏠 Житло (3 ночі)":`🏠 Житло (обрано ${nights} з 3 ночей)`,st],
     ["🚂 Flåmsbana і фунікулер",fun],...(S.ferry?[[`⛴️ Паром Флом → Гудванген<small>${drives?`${S.who} переганяє авто, тому не платить`:S.who?`${FERRY.nok} NOK`:`${FERRY.nok} NOK з людини, ${dr.join(" і ")} за кермом і не плат${dr.length>1?"ять":"ить"}`}</small>`,FERRY.nok*NOK*(S.who?(drives?0:1):Math.max(0,n-dr.length)/n)]]:[]),[`🚌 Дорога з/до аеропорту + транспорт Осло${tr?" і трамвай у Бергені":""}`,local],["🍝 Їжа",food]];
