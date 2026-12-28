@@ -419,18 +419,18 @@ const FLIGHTS={
       {t:"?",what:"летить 17 березня, рейс ще невідомий",who:"Марко",sure:false},
       {t:"?",what:"рейс ще невідомий",who:"Назар",sure:false}]
 };
-/* Авто, яке зараз на прикметі. Усі числа в € за одне авто за весь строк, з DiscoverCars 26.12.2026. Зміни тут, картки й бюджет оновляться самі.
+/* Авто, яке зараз на прикметі. Усі числа в € за одне авто за весь строк, з DiscoverCars 28.12.2026: ID.4 з повним приводом (Intermediate Crossover, IGBC). Без 4x4 (JGAC) оренда 146,11. Зміни тут, картки й бюджет оновляться самі.
    young — доплата за водія до 25; ins — Full Coverage; over — € за км понад km */
 const CAR_OSLO={days:4,name:"Volkswagen ID.4",sup:"Thrifty",place:"Oslo S, центр",when:"пт 12 березня, 11:00 → пн 15 березня, 20:00",seats:5,
-  rent:146,young:48.87,ins:66.78,excess:1880,depYoung:470,dep:420,km:800,over:0.24,checked:"26.12.2026",
+  rent:160.32,young:48.99,ins:81.59,excess:1885,depYoung:485,dep:435,km:800,over:0.24,checked:"28.12.2026",
   tollNote:t=>`День 3 безкоштовний. Прокатом Thrifty в Норвегії керує Hertz, тому взяли його умови. Зі знижкою AutoPASS і без ПДВ було б ${t}. Рахували для ночівлі у Фані й повернення в Осло після 17:00. У Бергені платний лише рух у бік центру, але виїзд через Strandkaien додасть 22 NOK.`,
   img:"https://www.discovercars.com/images/car/8843/296.png",
   loc:359410,from:"2027-03-12T11:00:00",to:"2027-03-15T20:00:00"};
 /* Пошук DiscoverCars одразу на наші дати. Посилання на саму пропозицію за день дає 404, а сторінка пункту видачі підставляє чужі дати, тому щоразу новий пошук */
 const carSearch=age=>`https://www.discovercars.com/search/${crypto.randomUUID()}?sq=${encodeURIComponent(btoa(JSON.stringify({PickupLocationId:CAR.loc,DropOffLocationId:CAR.loc,PickupDateTime:CAR.from,DropOffDateTime:CAR.to,ResidenceCountry:"UA",DriverAge:age,Hash:""})))}&searchVersion=2`;
-/* Варіант «потяг + авто в Бергені»: той самий ID.4 (клас Intermediate Crossover, 4x4) від Thrifty, видача в місті, DiscoverCars 28.12.2026. over невідома, сторінка її не показує */
+/* Варіант «потяг + авто в Бергені»: той самий ID.4 (клас Intermediate Crossover, 4x4) від Thrifty, видача в місті, DiscoverCars 28.12.2026. */
 const CAR_BERGEN={days:3,name:"Volkswagen ID.4",sup:"Thrifty",place:"Bergen Kronstad, місто",when:"пт 12 березня, 14:00 → пн 15 березня, 14:00",seats:5,
-  rent:148.82,young:36.74,ins:62.75,excess:1885,depYoung:460,dep:425,km:600,over:null,checked:"28.12.2026",
+  rent:148.82,young:36.74,ins:70.94,excess:1885,depYoung:460,dep:425,km:600,over:0.24,checked:"28.12.2026",
   tollNote:t=>`Платний лише в'їзд у Берген: на дні 2, коли їдемо з прокату в центр, і на дні 5, коли вертаємо авто. Кілька пунктів за одну годину рахують як один проїзд. Умови взяли ті самі, що й для Осло: без знижки плюс ПДВ. Зі знижкою AutoPASS і без ПДВ було б ${t}.`,
   img:CAR_OSLO.img,loc:360536,from:"2027-03-12T14:00:00",to:"2027-03-15T14:00:00"};
 /* Хто за кермом якого авто. Від віку залежить доплата «до 25» */
@@ -577,7 +577,7 @@ const DAYS_BERGEN=[DAYS_OSLO[0],
   route:[R("Voss","Borgund Stave Church",["Stegastein","Lærdalsøyri"]),"Маршрут у Google Maps"],
   text:"Найспокійніший день: виїжджаємо, коли виспались.",
   places:placeOf("stegastein","laerdal","borgund"),stays:"B4",
-  tip:"Якщо ночуємо на Філефьєллі, набіжить ~625 км, а в ціну авто входить 600. За зайві км прокат бере доплату."},
+  tip:"Якщо ночуємо на Філефьєллі, набіжить ~625 км, а в ціну авто входить 600. Доплата за зайві км ~6 € на авто."},
  {id:"day-4",ic:"🚆",tab:"Назад в Осло",title:"Борґунд → Берген → Осло",drive:"~3 год 45 хв · 213 км",wx:"Восс −4…+4°, Берген +1…+8°",
   route:[R("Borgund Stave Church",PICKUP_BGO.adr,["Tvindefossen"]),"Борґунд → прокат у Бергені"],
   timeline:[["09:00","Виїзд з Борґунда"],["~10:45","Tvindefossen"],["~13:30","Заряджаємо авто в Бергені"]],
@@ -815,7 +815,7 @@ function renderCar(){
   const sw=(i,k,label,opts)=>`<div class="opt"><span>${label}</span><div class="seg" role="group" aria-label="${label}, авто ${DRIVERS[i].of}">${opts.map(([v,t,sub])=>`<button data-car="${i}:${k}:${v}" aria-pressed="${S.car[i][k]===v}">${t}<small>${sub}</small></button>`).join("")}</div></div>`;
   const card=i=>{const o=S.car[i],dep=o.young?CAR.depYoung:CAR.dep;return `<div class="car">
     <div class="car-top"><div class="pic"><img src="${CAR.img}" alt="${esc(CAR.name)}" referrerpolicy="no-referrer" loading="lazy"></div>
-      <div><div class="eyebrow">Авто ${DRIVERS[i].of} · ${DRIVERS[i].age}</div><h4>${esc(CAR.name)}</h4><p>або схоже · електро, автомат, ${CAR.seats} місць</p></div></div>
+      <div><div class="eyebrow">Авто ${DRIVERS[i].of} · ${DRIVERS[i].age}</div><h4>${esc(CAR.name)}</h4><p>або схоже · електро, автомат, повний привід, ${CAR.seats} місць</p></div></div>
     <div>${sw(i,"ins","Страховка",[[0,"Без повної","0 €"],[1,"Повна","+"+eur(CAR.ins)]])}
       ${sw(i,"young","Водій",[[1,"До 25 років","+"+eur(CAR.young)],[0,"25 і старше","0 €"]])}
       ${sw(i,"fast","Зарядка",[[1,"Швидка","~"+eur(chgCost(1))],[.5,"50/50","~"+eur(chgCost(.5))],[0,"Вдома","~"+eur(chgCost(0))]])}</div>
@@ -831,7 +831,7 @@ function renderCar(){
         <li class="grp">Разом</li><li><span>Проїзди без знижки</span><b>${tollSum("full")} NOK</b></li><li><span>ПДВ 25 % за умовами Hertz</span><b>${Math.round(tollSum("full")*(TOLL_VAT-1))} NOK</b></li>
         <li class="sum"><span>На одне авто</span><b>${eur(TOLL)}</b></li></ul>
       <p class="fine">${CAR.tollNote(eur(tollSum("tag")*NOK))}</p></details>
-    <p class="note">${esc(CAR.sup)}, ${esc(CAR.place)} · ${esc(CAR.when)}. У ціні ${CAR.km} км на авто, ${CAR.over?`далі ${dec(CAR.over)} € за км`:"далі доплата за кожен км"}, маршрут ~${TRIP_KM} км. Зарядка порахована на весь маршрут: ${CHG.use} кВт·год на 100 км, швидка ~${CHG.fast} NOK, вдома ~${String(CHG.home).replace(".",",")} NOK за кВт·год, 50/50 — половина енергії там і там. Без паркінгу. Ціни на ${CAR.checked}.</p>`;
+    <p class="note">${esc(CAR.sup)}, ${esc(CAR.place)} · ${esc(CAR.when)}. У ціні ${CAR.km} км на авто, далі ${dec(CAR.over)} € за км, маршрут ~${TRIP_KM} км. Зарядка порахована на весь маршрут: ${CHG.use} кВт·год на 100 км, швидка ~${CHG.fast} NOK, вдома ~${String(CHG.home).replace(".",",")} NOK за кВт·год, 50/50 — половина енергії там і там. Без паркінгу. Ціни на ${CAR.checked}.</p>`;
 }
 
 /* ======== BUDGET ======== */
