@@ -932,12 +932,14 @@ function drawMap(){
     l.dash=id==="day-4"||air?"8 8":null;
     add(id,l.bindTooltip(air?`День ${dayNo(id)}: ${id==="day-0"?"аеропорт → дядько Стасі":"Осло → аеропорт"}, ~${r.km} км`:`День ${dayNo(id)}: ~${r.km} км, ~${String(r.h).replace(".",",")} год`,{sticky:true}));
   });
-  if(S.ferry){
+  /* Паром показуємо завжди, навіть коли обрано «Без парома»: щоб усі бачили, що така опція є */
+  {
+    const opt=S.ferry?"":" (опція, зараз не обрана)";
     const fh=L.polyline(FERRY.line,{color:"#fff",weight:12,opacity:0,interactive:false}); fh.halo=true; add("day-2",fh);
     const f=L.polyline(FERRY.line,{color:DAYCOL["day-2"],weight:5,opacity:.9}); f.dash="3 9"; f.sea=true;
-    add("day-2",f.bindTooltip(`День 3: паром Флом → Гудванген, ${FERRY.dep}–${FERRY.arr}`,{sticky:true}));
+    add("day-2",f.bindTooltip(`День 3: паром Флом → Гудванген, ${FERRY.dep}–${FERRY.arr}${opt}`,{sticky:true}));
     add("day-2",L.marker(FERRY.pin,{icon:L.divIcon({className:"",html:'<div class="pin">⛴️</div>',iconSize:[30,30],iconAnchor:[15,15]})})
-      .bindPopup(popup(wikiSlide(FERRY.ph[0])[0],"Паром Флом → Гудванген",`День 3 · ${FERRY.dep}–${FERRY.arr} · ${FERRY.nok} NOK`,`<a href="${FERRY.url}" target="_blank" rel="noopener">norwaysbest ↗</a>`)));
+      .bindPopup(popup(wikiSlide(FERRY.ph[0])[0],"Паром Флом → Гудванген",`День 3 · ${FERRY.dep}–${FERRY.arr} · ${FERRY.nok} NOK${opt}`,`<a href="${FERRY.url}" target="_blank" rel="noopener">norwaysbest ↗</a>`)));
   }
   add("day-0",L.marker([UNCLE.lat,UNCLE.lng],{icon:L.divIcon({className:"",html:'<div class="pin">🏠</div>',iconSize:[30,30],iconAnchor:[15,15]})})
     .bindPopup(popup("","Дядько Стасі",`День 1 · ${UNCLE.adr}`,`<a href="${M(UNCLE.adr)}" target="_blank" rel="noopener">Google Maps ↗</a>`)));
