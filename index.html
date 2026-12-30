@@ -314,6 +314,13 @@ details.break .pop{right:0;max-height:calc(100dvh - 190px);overflow-y:auto;overs
 .cmp thead .on small{color:var(--accent);text-decoration:none;font-weight:700}
 .cmp .tot>*{border-top:1px solid var(--line)}
 .cmp .tot td{font-weight:700}.cmp .tot th{color:var(--fg);font-weight:600}
+.cmp .sub th{padding:14px 0 4px;color:var(--fg);font-weight:700;font-size:13px}
+.cmp .best{color:var(--good);font-weight:700}
+.pros{list-style:none;margin:12px 0 6px;padding:14px 0 0;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;font-size:13.5px;line-height:1.45}
+.pros li{display:grid;gap:4px;align-content:start}
+.pros b{font-size:14px}.pros span{color:var(--muted);padding-left:16px;position:relative}
+.pros i{position:absolute;left:0;font-style:normal;font-weight:800;color:var(--good)}.pros span+span i{color:var(--accent)}
+@media (max-width:760px){.pros{grid-template-columns:minmax(0,1fr);gap:12px}}
 .cmp .tip{width:270px;max-width:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media (max-width:760px){.cmp{padding:4px 10px 8px}.cmp table{font-size:12.5px}.cmp th:first-child{width:33%}.cmp thead img{width:100%;max-width:76px;height:42px}.cmp thead b{font-size:13px}.cmp td{padding:7px 1px}}
@@ -454,14 +461,18 @@ const FLIGHTS={
 };
 /* Авто на вибір. Усі числа в € за одне авто за весь строк, Thrifty, DiscoverCars 30.12.2026 (класи DDAC, JGAC, IGBC). Зміни тут, картки, порівняння й бюджет оновляться самі.
    CAR — спільне для всіх: young — доплата за водія до 25, excess — франшиза, over — € за км понад km.
-   CARS — моделі: ins — Full Coverage, dep/depYoung — застава для водія 25+ / до 25, use — кВт·год на 100 км узимку на трасі (ev-database: ID.3 22,7, ID.4 23,9; для 4x4 беремо 25) */
+   CARS — моделі: ins — Full Coverage, dep/depYoung — застава для водія 25+ / до 25, use — кВт·год на 100 км узимку на трасі (ev-database: ID.3 22,7, ID.4 24,1, 4MOTION 24,8);
+   awd, ac — з опису пропозиції; boot — багажник, л; range — км узимку на трасі (−10°, 110 км/год); dc — хв, швидка зарядка 10–80 %: ev-database 30.12.2026 (ID.3 Pro, ID.4 Pro, ID.4 Pro 4MOTION) */
 const CAR={days:4,sup:"Thrifty",place:"Oslo S, центр",when:"пт 12 березня, 11:00 → пн 15 березня, 20:00",seats:5,
   young:48.99,excess:1885,km:800,over:0.24,checked:"30.12.2026",
   loc:359410,from:"2027-03-12T11:00:00",to:"2027-03-15T20:00:00"};
 const CARS=[
-  {name:"Volkswagen ID.3",short:"ID.3",note:"менше авто, без 4x4",rent:144.27,ins:75.49,dep:420,depYoung:470,use:23,img:"https://www.discovercars.com/images/car/8532/296.png"},
-  {name:"Volkswagen ID.4",short:"ID.4",note:"без 4x4",rent:160.36,ins:81.59,dep:435,depYoung:485,use:24,img:"https://www.discovercars.com/images/car/8843/296.png"},
-  {name:"Volkswagen ID.4 4x4",short:"ID.4 4x4",note:"повний привід",rent:170.41,ins:102.13,dep:445,depYoung:495,use:25,img:"https://www.discovercars.com/images/car/8843/296.png"}];
+  {name:"Volkswagen ID.3",short:"ID.3",note:"менше авто, без 4x4",rent:144.27,ins:75.49,dep:420,depYoung:470,use:23,awd:0,ac:0,boot:385,range:260,dc:25,
+   plus:"найдешевший, коротший, тож легше паркувати, і трохи швидше заряджається.",minus:"найменший багажник і запас ходу.",img:"https://www.discovercars.com/images/car/8532/296.png"},
+  {name:"Volkswagen ID.4",short:"ID.4",note:"без 4x4",rent:160.36,ins:81.59,dep:435,depYoung:485,use:24,awd:0,ac:0,boot:543,range:320,dc:28,
+   plus:"великий багажник і найбільший запас ходу.",minus:"без 4x4, хоча ціна вже близька до 4x4.",img:"https://www.discovercars.com/images/car/8843/296.png"},
+  {name:"Volkswagen ID.4 4x4",short:"ID.4 4x4",note:"повний привід",rent:170.41,ins:102.13,dep:445,depYoung:495,use:25,awd:1,ac:1,boot:543,range:310,dc:28,
+   plus:"легше рушати й підніматись на снігу, а в нас гірські перевали. Великий багажник, є кондиціонер.",minus:"найдорожчий.",img:"https://www.discovercars.com/images/car/8843/296.png"}];
 const carOf=o=>CARS[o.m], depOf=o=>o.young?carOf(o).depYoung:carOf(o).dep;
 /* Пошук DiscoverCars одразу на наші дати. Посилання на саму пропозицію за день дає 404, а сторінка пункту видачі підставляє чужі дати, тому щоразу новий пошук */
 const carSearch=age=>`https://www.discovercars.com/search/${crypto.randomUUID()}?sq=${encodeURIComponent(btoa(JSON.stringify({PickupLocationId:CAR.loc,DropOffLocationId:CAR.loc,PickupDateTime:CAR.from,DropOffDateTime:CAR.to,ResidenceCountry:"UA",DriverAge:age,Hash:""})))}&searchVersion=2`;
@@ -798,8 +809,17 @@ function renderCar(){
   const rows=[["Оренда",CARS.map(x=>eur(x.rent)),`За одне авто, ${CAR.days} дні. ${CAR.sup}, ${CAR.place}. У ціні ${CAR.km} км.`],["Повна страховка",CARS.map(x=>eur(x.ins)),`За одне авто. Без неї за пошкодження чи крадіжку платимо до <b>${eur(CAR.excess)}</b>, для всіх трьох моделей однаково.`],
     ...list.map((o,i)=>[`Страховий внесок, ${DRIVERS[i].who}`,CARS.map((_,m)=>eur(depOf({...o,m}))),"Прокат блокує цю суму на кредитній картці водія й повертає після здачі авто. У суму нижче не входить."]),
     ["Разом на DiscoverCars"+many,add(siteTotal).map(eur2),"Оренда, доплата за водія до 25 і страховка з тими налаштуваннями, що обрані в картках нижче."],["Усе разом"+many,add(carTotal).map(eur),"Те саме плюс зарядка, зайві кілометри й платні дороги."],["На людину",add(carTotal).map(x=>eur(x/S.ppl))]];
+  /* Рядки «Що за авто»: назва, значення, пояснення, що краще (функція від CARS); найкраще виділяємо */
+  const yes=v=>v?"так":"ні", feats=[["Повний привід",x=>yes(x.awd),"Допомагає рушати й підніматись на снігу. Гальмівний шлях не скорочує.",x=>x.awd],
+    ["Кондиціонер",x=>yes(x.ac),"Так написано в пропозиціях на DiscoverCars: для ID.3 і ID.4 без 4x4 там «No Air Conditioning». У березні важливіше опалення салону, а воно є в усіх.",x=>x.ac],
+    ["Багажник",x=>x.boot+" л","",x=>x.boot],["Запас ходу взимку",x=>"~"+x.range+" км","Оцінка ev-database для траси 110 км/год і −10°. Найдовший день у нас 456 км, тож дозаряджатись дорогою доведеться з будь-яким.",x=>x.range],
+    ["Швидка зарядка",x=>"~"+x.dc+" хв","З 10 до 80 % на потужній станції. На морозі буває довше.",x=>-x.dc]];
+  const head=t=>`<tr class="sub"><th scope="row">${t}</th>${CARS.map((_,m)=>`<td${m===same?' class="on"':""}></td>`).join("")}</tr>`;
+  const line=(q,cls,best)=>`<tr${cls}><th scope="row"${q[2]?' class="has-tip"':""}><span>${q[0]}${q[2]?info(`Пояснення: ${q[0]}`,q[2]):""}</span></th>${q[1].map((x,m)=>`<td class="${m===same?"on":""}${best&&best(m)?" best":""}">${x}</td>`).join("")}</tr>`;
+  const featRows=feats.map(([t,f,tip,w])=>{const top=Math.max(...CARS.map(w));return line([t,CARS.map(f),tip],"",m=>w(CARS[m])===top)}).join("");
   const cmp=`<div class="cmp"><table><thead><tr><th scope="col"><span class="sr">Що порівнюємо</span></th>${CARS.map((x,m)=>`<th scope="col"${m===same?' class="on"':""}><button type="button" data-carall="${m}" aria-pressed="${m===same}" aria-label="${esc(x.name)}, обрати${c>1?" для обох авто":""}"><img src="${x.img}" alt="" referrerpolicy="no-referrer" loading="lazy"><b>${x.short}</b><small>${m===same?"обрано":"обрати"}</small></button></th>`).join("")}</tr></thead>
-    <tbody>${rows.map((q,k)=>`<tr${k>=rows.length-3?' class="tot"':""}><th scope="row"${q[2]?' class="has-tip"':""}><span>${q[0]}${q[2]?info(`Пояснення: ${q[0]}`,q[2]):""}</span></th>${q[1].map((x,m)=>`<td${m===same?' class="on"':""}>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    <tbody>${head("Що за авто")}${featRows}${head("Ціни")}${rows.map((q,k)=>line(q,k>=rows.length-3?' class="tot"':"")).join("")}</tbody></table>
+    <ul class="pros">${CARS.map((x,m)=>`<li><b>${x.short}</b><span><i>+</i> ${x.plus}</span><span><i>−</i> ${x.minus}</span></li>`).join("")}</ul></div>`;
   el.innerHTML=`${cmp}<div class="cars${c>1?"":" one"}">${list.map((_,i)=>card(i)).join("")}</div>
     <p class="cars-sum">${c>1?`<b>${eur(sum)}</b> за ${c} авто · `:""}<b>${eur(sum/S.ppl)}</b> / людина</p>${c>1?`
     <p class="cars-pay">З них на DiscoverCars: <b>${eur2(site)}</b> за ${c} авто</p>`:""}`;
