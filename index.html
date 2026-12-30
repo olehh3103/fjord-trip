@@ -298,6 +298,25 @@ details.break .pop{right:0;max-height:calc(100dvh - 190px);overflow-y:auto;overs
 .bill .sum{margin-top:6px;padding-top:9px;border-top:1px solid var(--line);color:var(--fg);font-size:18px;font-weight:700}
 .bill .sum b{font-weight:800}
 .car .fine{margin:0;font-size:12.5px}
+.cmp{border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:6px 18px 10px;margin-bottom:16px}
+.cmp table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px}
+.cmp th:first-child{width:34%}
+.cmp tbody th{text-align:left;font-weight:500;color:var(--muted);padding:7px 8px 7px 0}
+.cmp td{text-align:center;padding:7px 4px;font-variant-numeric:tabular-nums}
+.cmp thead th{padding:0 0 4px;font-weight:500}
+.cmp thead button{width:100%;border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:10px 4px 8px;border-radius:12px;display:grid;justify-items:center;gap:2px}
+.cmp thead button:hover small{color:var(--fg)}
+.cmp thead img{width:84px;height:48px;object-fit:contain;background:#fff;border-radius:10px;padding:4px;box-sizing:border-box}
+.cmp thead b{font-size:15px;margin-top:4px}
+.cmp thead small{color:var(--muted);font-size:12px;text-decoration:underline;text-underline-offset:3px}
+.cmp .on{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.cmp thead .on{border-radius:12px 12px 0 0}.cmp tbody tr:last-child .on{border-radius:0 0 12px 12px}
+.cmp thead .on small{color:var(--accent);text-decoration:none;font-weight:700}
+.cmp .tot>*{border-top:1px solid var(--line)}
+.cmp .tot td{font-weight:700}.cmp .tot th{color:var(--fg);font-weight:600}
+.cmp .tip{width:270px;max-width:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-width:760px){.cmp{padding:4px 10px 8px}.cmp table{font-size:12.5px}.cmp th:first-child{width:33%}.cmp thead img{width:100%;max-width:76px;height:42px}.cmp thead b{font-size:13px}.cmp td{padding:7px 1px}}
 .car .todo{margin:0;padding:12px 14px;border-radius:12px;font-size:14px}
 .car .todo ul{color:var(--fg)}
 .car .links{margin-top:auto}
@@ -433,19 +452,24 @@ const FLIGHTS={
       {t:"?",what:"летить 17 березня, рейс ще невідомий",who:"Марко",sure:false},
       {t:"?",what:"рейс ще невідомий",who:"Назар",sure:false}]
 };
-/* Авто, яке зараз на прикметі. Усі числа в € за одне авто за весь строк, з DiscoverCars 30.12.2026: ID.4 з повним приводом (Intermediate Crossover, IGBC). Без 4x4 (JGAC) оренда 160,36, страховка 81,59. Зміни тут, картки й бюджет оновляться самі.
-   young — доплата за водія до 25; ins — Full Coverage; over — € за км понад km */
-const CAR={days:4,name:"Volkswagen ID.4",sup:"Thrifty",place:"Oslo S, центр",when:"пт 12 березня, 11:00 → пн 15 березня, 20:00",seats:5,
-  rent:170.41,young:48.99,ins:102.13,excess:1885,depYoung:495,dep:445,km:800,over:0.24,checked:"30.12.2026",
-  img:"https://www.discovercars.com/images/car/8843/296.png",
+/* Авто на вибір. Усі числа в € за одне авто за весь строк, Thrifty, DiscoverCars 30.12.2026 (класи DDAC, JGAC, IGBC). Зміни тут, картки, порівняння й бюджет оновляться самі.
+   CAR — спільне для всіх: young — доплата за водія до 25, excess — франшиза, over — € за км понад km.
+   CARS — моделі: ins — Full Coverage, dep/depYoung — застава для водія 25+ / до 25, use — кВт·год на 100 км узимку на трасі (ev-database: ID.3 22,7, ID.4 23,9; для 4x4 беремо 25) */
+const CAR={days:4,sup:"Thrifty",place:"Oslo S, центр",when:"пт 12 березня, 11:00 → пн 15 березня, 20:00",seats:5,
+  young:48.99,excess:1885,km:800,over:0.24,checked:"30.12.2026",
   loc:359410,from:"2027-03-12T11:00:00",to:"2027-03-15T20:00:00"};
+const CARS=[
+  {name:"Volkswagen ID.3",short:"ID.3",note:"менше авто, без 4x4",rent:144.27,ins:75.49,dep:420,depYoung:470,use:23,img:"https://www.discovercars.com/images/car/8532/296.png"},
+  {name:"Volkswagen ID.4",short:"ID.4",note:"без 4x4",rent:160.36,ins:81.59,dep:435,depYoung:485,use:24,img:"https://www.discovercars.com/images/car/8843/296.png"},
+  {name:"Volkswagen ID.4 4x4",short:"ID.4 4x4",note:"повний привід",rent:170.41,ins:102.13,dep:445,depYoung:495,use:25,img:"https://www.discovercars.com/images/car/8843/296.png"}];
+const carOf=o=>CARS[o.m], depOf=o=>o.young?carOf(o).depYoung:carOf(o).dep;
 /* Пошук DiscoverCars одразу на наші дати. Посилання на саму пропозицію за день дає 404, а сторінка пункту видачі підставляє чужі дати, тому щоразу новий пошук */
 const carSearch=age=>`https://www.discovercars.com/search/${crypto.randomUUID()}?sq=${encodeURIComponent(btoa(JSON.stringify({PickupLocationId:CAR.loc,DropOffLocationId:CAR.loc,PickupDateTime:CAR.from,DropOffDateTime:CAR.to,ResidenceCountry:"UA",DriverAge:age,Hash:""})))}&searchVersion=2`;
 /* Хто за кермом якого авто. Від віку залежить доплата «до 25» */
 /* todo — що водій має зробити до поїздки: [справа, пояснення для «i»] */
-const DRIVERS=[{of:"Олега",to:"Олегу",age:"22 роки",todo:[["Зробити міжнародне посвідчення водія (IDP)","Права не з ЄС, тому прокат може попросити <b>IDP разом зі звичайними правами</b>, обидва оригінали.<br><br><b>Де:</b> сервісний центр МВС, запис через «Е-запис». Без іспитів, до 5 робочих днів.<br><b>Взяти:</b> права з копією, паспорт або ID-картку, закордонний паспорт, фото 3,5 × 4,5 см."]]},{of:"Марка",to:"Марку",age:"25 років"}];
-/* Зарядка: 25 кВт·год/100 км узимку (ev-database: 21–27 при −10°); NOK за кВт·год: швидка без підписки 4,75–6,79 (вересень 2026), вдома 1,23 (Vegvesen, липень–вересень 2026) */
-const CHG={use:25,fast:6,home:1.23};
+const DRIVERS=[{who:"Олег",of:"Олега",to:"Олегу",age:"22 роки",todo:[["Зробити міжнародне посвідчення водія (IDP)","Права не з ЄС, тому прокат може попросити <b>IDP разом зі звичайними правами</b>, обидва оригінали.<br><br><b>Де:</b> сервісний центр МВС, запис через «Е-запис». Без іспитів, до 5 робочих днів.<br><b>Взяти:</b> права з копією, паспорт або ID-картку, закордонний паспорт, фото 3,5 × 4,5 см."]]},{who:"Марко",of:"Марка",to:"Марку",age:"25 років"}];
+/* Зарядка: витрата в CARS.use; NOK за кВт·год: швидка без підписки 4,75–6,79 (вересень 2026), вдома 1,23 (Vegvesen, липень–вересень 2026) */
+const CHG={fast:6,home:1.23};
 /* Платні дороги на одне електроавто, NOK. full — ціна без угоди AutoPASS, tag — зі знижкою AutoPASS для електро.
    Пункти: реєстр NVDB (Statens vegvesen), накладений на маршрут; тарифи Fjellinjen і Ferde Bergen на 2027, решта чинні на 26.12.2026.
    Умови прокату Hertz/Thrifty: «recommended toll fee without discount + VAT», тому рахуємо full + 25 % ПДВ */
@@ -554,12 +578,12 @@ const FULL=R("Oslo","Oslo",["Fagernes","Borgund Stave Church","Stegastein","Flå
 
 const WX=[["Осло",-3,5],["Лердал",-2,6],["Восс",-4,4],["Гардангер",0,7],["Берген",1,8],["Перевали",-10,-2]];
 /* ======== STATE ======== */
-const S={ppl:7,stay:{N2:0,N3:0,N4:0},fav:{},who:"",ferry:1,car:[{ins:1,young:1,fast:.5},{ins:1,young:0,fast:.5}],v:6};   /* who: чий бюджет показуємо, порожньо = середній; car: страховка, водій до 25, частка швидкої зарядки (1, .5, 0); ferry: пливемо паромом чи ні */
+const S={ppl:7,stay:{N2:0,N3:0,N4:0},fav:{},who:"",ferry:1,car:[{m:2,ins:1,young:1,fast:.5},{m:2,ins:1,young:0,fast:.5}],v:6};   /* who: чий бюджет показуємо, порожньо = середній; car: модель (індекс у CARS), страховка, водій до 25, частка швидкої зарядки (1, .5, 0); ferry: пливемо паромом чи ні */
 /* v4: авто з 12 березня, у Воссі інші будинки. Зі старої версії беремо людей, «обране» й вибір житла, крім заміненого */
 try{const s=JSON.parse(localStorage.getItem("fjord-trip-v4")||"null");
   if(s){S.ppl=s.ppl||7;for(const k in S.stay) if(s.stay&&k in s.stay) S.stay[k]=s.stay[k];S.fav=s.fav||{};if(FARES[s.who]) S.who=s.who;if(s.ferry===0) S.ferry=0;if(Array.isArray(s.car)){if(!s.v) s.car.forEach(o=>{if(o.fast===1) delete o.fast});   /* до v5 «швидка» була типовою, тепер 50/50 */
     if(!(s.v>=6)) s.car.forEach(o=>{delete o.ins;delete o.young});   /* з v6 типова повна страховка, а водії Олег (22) і Марко (25) */
-    S.car.forEach((c,i)=>Object.assign(c,s.car[i]))}}
+    S.car.forEach((c,i)=>{Object.assign(c,s.car[i]);if(!CARS[c.m]) c.m=2})}}
   else{const o=JSON.parse(localStorage.getItem("fjord-trip-v3")||"null");
     if(o){S.ppl=o.ppl||7;S.fav=o.fav||{};if(o.stay){S.stay.N2=o.stay.N2||0;S.stay.N4=o.stay.N4||0}}
     else S.fav=(JSON.parse(localStorage.getItem("fjord-trip-v2")||"{}")).fav||{}}}catch(e){}
@@ -738,7 +762,7 @@ function renderStays(){
     galInit(g);
   });
 }
-const chgCost=f=>TRIP_KM*CHG.use/100*(f*CHG.fast+(1-f)*CHG.home)*NOK;
+const chgCost=(f,use)=>TRIP_KM*use/100*(f*CHG.fast+(1-f)*CHG.home)*NOK;
 const overKm=()=>Math.max(0,TRIP_KM-CAR.km);
 const dec=x=>String(x).replace(".",",");
 const info=(label,html)=>`<button type="button" class="i" data-tip aria-expanded="false" aria-label="${label}">i</button><span class="tip" role="note">${html}</span>`;
@@ -746,8 +770,8 @@ const info=(label,html)=>`<button type="button" class="i" data-tip aria-expanded
 const tollTip=()=>[...new Set(TOLLS.map(t=>t.d))].map(d=>`<span class="tip-row"><b>День ${dayNo(d)}</b> ${TOLLS.filter(t=>t.d===d).map(t=>`${esc(t.n)} ${t.full}`).join(" · ")}</span>`).join("")
   +`<span class="tip-row">Разом ${tollSum("full")} NOK + ПДВ 25 % = <b>${eur(TOLL)}</b> на авто. Якщо прокат дасть знижку AutoPASS, буде ~${eur(tollSum("tag")*NOK)}.</span>`;
 /* Рядки рахунку за одне авто: назва, €, пояснення для «i». siteBill — усе, що рахує DiscoverCars, roadBill — решта, вже в дорозі. Доплату «до 25» сайт включає в «Total», але бере її прокат при отриманні («To pay at pick-up», перевірено 30.12.2026) */
-const siteBill=o=>[[`Оренда, ${CAR.days} дні`,CAR.rent,`${CAR.sup}, ${CAR.place}: ${CAR.when}. У ціні ${CAR.km} км на авто, без паркінгу. Ціна на ${CAR.checked}.`],o.young&&["Водій до 25 років",CAR.young,"DiscoverCars включає цю доплату в загальну ціну, але спише її прокат, коли забиратимемо авто."],o.ins&&["Повна страховка",CAR.ins]].filter(Boolean);
-const roadBill=o=>[[`Зарядка, ${o.fast===1?"лише швидка":o.fast?"50/50":"лише вдома"}`,chgCost(o.fast),`На весь маршрут, ~${TRIP_KM} км: взимку авто бере ~${CHG.use} кВт·год на 100 км. Швидка зарядка ~${CHG.fast} NOK за кВт·год, вдома ~${dec(CHG.home)} NOK. 50/50 — половина енергії там і там.`],overKm()&&[`Понад ліміт, ${overKm()} км`,overKm()*CAR.over,`У ціну оренди входить ${CAR.km} км на авто, а наш маршрут ~${TRIP_KM} км. За кожен зайвий км прокат бере ${dec(CAR.over)} €: ${overKm()} × ${dec(CAR.over)} = <b>${eur(overKm()*CAR.over)}</b>.`],["Платні дороги",TOLL,tollTip()]].filter(Boolean);
+const siteBill=o=>[[`Оренда, ${CAR.days} дні`,carOf(o).rent,`${CAR.sup}, ${CAR.place}: ${CAR.when}. У ціні ${CAR.km} км на авто, без паркінгу. Ціна на ${CAR.checked}.`],o.young&&["Водій до 25 років",CAR.young,"DiscoverCars включає цю доплату в загальну ціну, але спише її прокат, коли забиратимемо авто."],o.ins&&["Повна страховка",carOf(o).ins]].filter(Boolean);
+const roadBill=o=>[[`Зарядка, ${o.fast===1?"лише швидка":o.fast?"50/50":"лише вдома"}`,chgCost(o.fast,carOf(o).use),`На весь маршрут, ~${TRIP_KM} км: взимку авто бере ~${carOf(o).use} кВт·год на 100 км. Швидка зарядка ~${CHG.fast} NOK за кВт·год, вдома ~${dec(CHG.home)} NOK. 50/50 — половина енергії там і там.`],overKm()&&[`Понад ліміт, ${overKm()} км`,overKm()*CAR.over,`У ціну оренди входить ${CAR.km} км на авто, а наш маршрут ~${TRIP_KM} км. За кожен зайвий км прокат бере ${dec(CAR.over)} €: ${overKm()} × ${dec(CAR.over)} = <b>${eur(overKm()*CAR.over)}</b>.`],["Платні дороги",TOLL,tollTip()]].filter(Boolean);
 const carBill=o=>[...siteBill(o),...roadBill(o)];
 const siteTotal=o=>siteBill(o).reduce((a,x)=>a+x[1],0);   /* без округлення, щоб звіряти з сайтом */
 const eur2=n=>n.toLocaleString("uk-UA",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
@@ -756,19 +780,27 @@ function renderCar(){
   const c=cars(), el=$("#carBox"); if(!el) return;
   const sw=(i,k,label,opts)=>`<div class="opt"><span>${label}</span><div class="seg" role="group" aria-label="${label}, авто ${DRIVERS[i].of}">${opts.map(([v,t,sub])=>`<button data-car="${i}:${k}:${v}" aria-pressed="${S.car[i][k]===v}">${t}<small>${sub}</small></button>`).join("")}</div></div>`;
   const lines=b=>b.map(x=>`<li${x[2]?' class="has-tip"':""}><span>${x[0]}${x[2]?info(`Пояснення: ${x[0]}`,x[2]):""}</span><b>${eur(x[1])}</b></li>`).join("");
-  const card=i=>{const o=S.car[i],dep=o.young?CAR.depYoung:CAR.dep;return `<div class="car">
-    <div class="car-top"><div class="pic"><img src="${CAR.img}" alt="${esc(CAR.name)}" referrerpolicy="no-referrer" loading="lazy"></div>
-      <div><div class="eyebrow">Авто ${DRIVERS[i].of} · ${DRIVERS[i].age}</div><h4>${esc(CAR.name)}</h4><p>або схоже · електро, автомат, повний привід, ${CAR.seats} місць</p></div></div>
-    <div>${sw(i,"ins","Страховка",[[0,"Без повної","0 €"],[1,"Повна","+"+eur(CAR.ins)]])}
+  const card=i=>{const o=S.car[i],v=carOf(o),dep=depOf(o);return `<div class="car">
+    <div class="car-top"><div class="pic"><img src="${v.img}" alt="${esc(v.name)}" referrerpolicy="no-referrer" loading="lazy"></div>
+      <div><div class="eyebrow">Авто ${DRIVERS[i].of} · ${DRIVERS[i].age}</div><h4>${esc(v.name)}</h4><p>або схоже · електро, автомат, ${v.note}, ${CAR.seats} місць</p></div></div>
+    <div>${sw(i,"m","Модель",CARS.map((x,k)=>[k,x.short,eur(siteTotal({...o,m:k}))]))}
+      ${sw(i,"ins","Страховка",[[0,"Без повної","0 €"],[1,"Повна","+"+eur(v.ins)]])}
       ${sw(i,"young","Водій",[[1,"До 25 років","+"+eur(CAR.young)],[0,"25 і старше","0 €"]])}
-      ${sw(i,"fast","Зарядка",[[1,"Швидка","~"+eur(chgCost(1))],[.5,"50/50","~"+eur(chgCost(.5))],[0,"Вдома","~"+eur(chgCost(0))]])}</div>
+      ${sw(i,"fast","Зарядка",[[1,"Швидка","~"+eur(chgCost(1,v.use))],[.5,"50/50","~"+eur(chgCost(.5,v.use))],[0,"Вдома","~"+eur(chgCost(0,v.use))]])}</div>
     <ul class="bill">${lines(siteBill(o))}<li class="pay has-tip"><span>Разом на DiscoverCars${info("Що входить у суму на DiscoverCars",`Загальна ціна на сайті, з копійками, щоб порівнювати зі знижками. Ціна на ${CAR.checked}. Зарядку й дороги платимо окремо, вже в поїздці.`)}</span><b>${eur2(siteTotal(o))}</b></li>${lines(roadBill(o))}<li class="sum"><span>Разом за авто</span><b>${eur(carTotal(o))}</b></li></ul>
     <div class="dep has-tip"><span>Страховий внесок${info("Що таке страховий внесок",`Прокат блокує <b>${eur(dep)}</b> на кредитній картці водія, коли забираємо авто, і повертає після здачі, якщо все гаразд. ${o.ins?"Якщо авто пошкодять чи вкрадуть, спершу платимо прокату, а повна страховка повертає гроші.":`Без повної страховки за пошкодження чи крадіжку платимо до <b>${eur(CAR.excess)}</b>.`}`)}</span><b>${eur(dep)}</b>
       <small>Повернуть після здачі авто, у суму не входить</small></div>
     ${(DRIVERS[i].todo||[]).length?`<div class="todo"><h4>📝 ${DRIVERS[i].to} зробити до поїздки</h4><ul>${DRIVERS[i].todo.map(([t,tip])=>`<li class="has-tip"><span>${esc(t)}${info("Навіщо і як зробити",tip)}</span></li>`).join("")}</ul></div>`:""}
     <div class="links"><a href="${carSearch(o.young?22:25)}" target="_blank" rel="noopener">DiscoverCars на 12–15 березня ↗</a></div></div>`};
   const list=S.car.slice(0,c), sum=list.reduce((a,o)=>a+carTotal(o),0), site=list.reduce((a,o)=>a+siteTotal(o),0);
-  el.innerHTML=`<div class="cars${c>1?"":" one"}">${list.map((_,i)=>card(i)).join("")}</div>
+  /* Порівняння: ті самі налаштування з карток, міняється лише модель, однакова для всіх авто */
+  const all=CARS.map((_,m)=>list.map(o=>({...o,m}))), add=f=>all.map(l=>l.reduce((a,o)=>a+f(o),0)), same=list.every(o=>o.m===list[0].m)?list[0].m:-1, many=c>1?`, ${c} авто`:"";
+  const rows=[["Оренда",CARS.map(x=>eur(x.rent)),`За одне авто, ${CAR.days} дні. ${CAR.sup}, ${CAR.place}. У ціні ${CAR.km} км.`],["Повна страховка",CARS.map(x=>eur(x.ins)),`За одне авто. Без неї за пошкодження чи крадіжку платимо до <b>${eur(CAR.excess)}</b>, для всіх трьох моделей однаково.`],
+    ...list.map((o,i)=>[`Страховий внесок, ${DRIVERS[i].who}`,CARS.map((_,m)=>eur(depOf({...o,m}))),"Прокат блокує цю суму на кредитній картці водія й повертає після здачі авто. У суму нижче не входить."]),
+    ["Разом на DiscoverCars"+many,add(siteTotal).map(eur2),"Оренда, доплата за водія до 25 і страховка з тими налаштуваннями, що обрані в картках нижче."],["Усе разом"+many,add(carTotal).map(eur),"Те саме плюс зарядка, зайві кілометри й платні дороги."],["На людину",add(carTotal).map(x=>eur(x/S.ppl))]];
+  const cmp=`<div class="cmp"><table><thead><tr><th scope="col"><span class="sr">Що порівнюємо</span></th>${CARS.map((x,m)=>`<th scope="col"${m===same?' class="on"':""}><button type="button" data-carall="${m}" aria-pressed="${m===same}" aria-label="${esc(x.name)}, обрати${c>1?" для обох авто":""}"><img src="${x.img}" alt="" referrerpolicy="no-referrer" loading="lazy"><b>${x.short}</b><small>${m===same?"обрано":"обрати"}</small></button></th>`).join("")}</tr></thead>
+    <tbody>${rows.map((q,k)=>`<tr${k>=rows.length-3?' class="tot"':""}><th scope="row"${q[2]?' class="has-tip"':""}><span>${q[0]}${q[2]?info(`Пояснення: ${q[0]}`,q[2]):""}</span></th>${q[1].map((x,m)=>`<td${m===same?' class="on"':""}>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  el.innerHTML=`${cmp}<div class="cars${c>1?"":" one"}">${list.map((_,i)=>card(i)).join("")}</div>
     <p class="cars-sum">${c>1?`<b>${eur(sum)}</b> за ${c} авто · `:""}<b>${eur(sum/S.ppl)}</b> / людина</p>${c>1?`
     <p class="cars-pay">З них на DiscoverCars: <b>${eur2(site)}</b> за ${c} авто</p>`:""}`;
 }
@@ -807,7 +839,7 @@ function budget(){
   document.querySelectorAll("#whoF button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.who===S.who));
   $("#why").textContent=`${n} людей · ${c} авто · 11–17 березня · ${nights===3?"без житла в Осло":`житло обрано на ${nights} з 3 ночей`}`;
   $("#bt").innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${eur(r[1])}</td></tr>`).join("")+`<tr><td>Разом</td><td>${eur(tot)}</td></tr>`;
-  $("#bnote").textContent=`Від людини залежать лише рейси${S.ferry?" й паром":""}, решту ділимо порівну. Житло те, що ти обрав на сторінці. Авто: ${c>1?c+" × ":""}${CAR.name} з тими налаштуваннями, що ти обрав на дні 2, без паркінгу. Ціни на ${CAR.checked}.`;
+  $("#bnote").textContent=`Від людини залежать лише рейси${S.ferry?" й паром":""}, решту ділимо порівну. Житло те, що ти обрав на сторінці. Авто: ${[...new Set(S.car.slice(0,c).map(o=>carOf(o).name))].join(" і ")} з тими налаштуваннями, що ти обрав на дні 2, без паркінгу. Ціни на ${CAR.checked}.`;
   $("#whoLabel").textContent=n+" людей"; $("#ppl").textContent=n;
   $("#minus").disabled=n<=3; $("#plus").disabled=n>=9;
   renderFerry(); drawMap();
@@ -826,6 +858,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.me){chooseMe(t.dataset.me);return}
   if(t.id==="meBtn"){askMe();return}
   if(t.dataset.stay){const[k,i]=t.dataset.stay.split(":");S.stay[k]=S.stay[k]===+i?null:+i;save();renderStays();budget();return}
+  if(t.dataset.carall){S.car.forEach(o=>{o.m=+t.dataset.carall});save();renderCar();budget();document.querySelector(`[data-carall="${t.dataset.carall}"]`).focus({preventScroll:true});return}
   if(t.dataset.car){const[i,k,v]=t.dataset.car.split(":");S.car[i][k]=+v;save();renderCar();budget();document.querySelector(`[data-car="${t.dataset.car}"]`).focus({preventScroll:true});return}
   if(t.dataset.ferry){S.ferry=+t.dataset.ferry;save();budget();document.querySelector(`[data-ferry="${t.dataset.ferry}"]`).focus({preventScroll:true});return}
   if(t.dataset.who!==undefined){S.who=t.dataset.who;save();budget();return}
