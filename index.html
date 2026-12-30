@@ -479,8 +479,10 @@ const carSearch=age=>`https://www.discovercars.com/search/${crypto.randomUUID()}
 /* Хто за кермом якого авто. Від віку залежить доплата «до 25» */
 /* todo — що водій має зробити до поїздки: [справа, пояснення для «i»] */
 const DRIVERS=[{who:"Олег",of:"Олега",to:"Олегу",age:"22 роки",todo:[["Зробити міжнародне посвідчення водія (IDP)","Права не з ЄС, тому прокат може попросити <b>IDP разом зі звичайними правами</b>, обидва оригінали.<br><br><b>Де:</b> сервісний центр МВС, запис через «Е-запис». Без іспитів, до 5 робочих днів.<br><b>Взяти:</b> права з копією, паспорт або ID-картку, закордонний паспорт, фото 3,5 × 4,5 см."]]},{who:"Марко",of:"Марка",to:"Марку",age:"25 років"}];
-/* Зарядка: витрата в CARS.use; NOK за кВт·год: швидка без підписки 4,75–6,79 (вересень 2026), вдома 1,23 (Vegvesen, липень–вересень 2026) */
-const CHG={fast:6,home:1.23};
+/* Зарядка, NOK за кВт·год. fast — швидка без підписки: Eviny 7,29, Recharge 7,49, Kople 7,59–7,89, Circle K 7,89 (сайти операторів, 30.12.2026); дешевше Ionity ~5,27.
+   home — біля будинку: хазяї ціни не пишуть, це наша оцінка. night — яку частку всієї енергії дає одна ніч на зарядці (~50 кВт·год на авто, два авто ділять одну станцію).
+   CARS.use — уже з повним авто, перевалами й втратами на зарядці (NAF: ID.4 GTX узимку 353 км, тобто ~22 кВт·год на 100 км із батареї) */
+const CHG={fast:7.5,home:2.5,night:.2};
 /* Платні дороги на одне електроавто, NOK. full — ціна без угоди AutoPASS, tag — зі знижкою AutoPASS для електро.
    Пункти: реєстр NVDB (Statens vegvesen), накладений на маршрут; тарифи Fjellinjen і Ferde Bergen на 2027, решта чинні на 26.12.2026.
    Умови прокату Hertz/Thrifty: «recommended toll fee without discount + VAT», тому рахуємо full + 25 % ПДВ */
@@ -523,17 +525,17 @@ const DAYCOL={"day-0":"#12b5cb","day-1":"#e0435e","day-2":"#f08a24","day-3":"#2a
 const STAYS={
  N2:[
   {id:"29516796",name:"Cabin B",place:"Борґунд",lat:61.05704,lng:7.67147,bedrooms:4,beds:8,rating:"4.93 (152)",priceUah:14891,url:"https://www.airbnb.com/rooms/29516796",why:"біля церкви, камін",badge:"Наш вибір"},
-  {id:"1081042490774945659",name:"New cabin at Tyin Filefjell",place:"Філефьєлл, E16",lat:61.1774,lng:8.219,bedrooms:4,beds:6,rating:"5.0 (7)",priceUah:17373,url:"https://www.airbnb.com/rooms/1081042490774945659",why:"нова хата в горах",badge:"❤ Подобається Олегу"},
+  {id:"1081042490774945659",name:"New cabin at Tyin Filefjell",place:"Філефьєлл, E16",lat:61.1774,lng:8.219,bedrooms:4,beds:6,rating:"5.0 (7)",priceUah:17373,url:"https://www.airbnb.com/rooms/1081042490774945659",ev:1,why:"нова хата в горах, зарядка авто за доплату, прибирання +1600 NOK, постіль своя",badge:"❤ Подобається Олегу"},
   {id:"1130914807171082450",name:"Hellandbui in Øyrgata",place:"Лердалсойрі",lat:61.09852,lng:7.4783,bedrooms:4,beds:6,rating:"4.82 (50)",priceUah:30480,url:"https://www.airbnb.com/rooms/1130914807171082450",why:"старе місто, 2 ванні",badge:"Атмосферно"}
  ],
  N3:[
-  {id:"25534618",name:"House with stunning views and EV charger",place:"Оппгейм, Восс",lat:60.80338,lng:6.64053,bedrooms:2,beds:7,rating:"4.87 (849)",priceUah:9815,url:"https://www.airbnb.com/rooms/25534618",why:"озеро, камін, зарядка для авто",badge:"Наш вибір"},
+  {id:"25534618",name:"House with stunning views and EV charger",place:"Оппгейм, Восс",lat:60.80338,lng:6.64053,bedrooms:2,beds:7,rating:"4.87 (849)",priceUah:9815,url:"https://www.airbnb.com/rooms/25534618",ev:1,why:"озеро, камін, недорога зарядка для авто",badge:"Наш вибір"},
   {id:"929762927137128283",name:"Dyrvedalen Farmhouse",place:"Восс",lat:60.6401,lng:6.3153,bedrooms:4,beds:4,rating:"4.95 (91)",priceUah:10144,url:"https://www.airbnb.com/rooms/929762927137128283",why:"фермерський будинок у долині"},
   {id:"1735516928876351662",name:"Your Home in Voss",place:"Восс",lat:60.6295,lng:6.4237,bedrooms:5,beds:5,rating:"4.86 (21)",priceUah:12680,url:"https://www.airbnb.com/rooms/1735516928876351662",why:"щойно після ремонту"}
  ],
  N4:[
-  {id:"1733302366353165919",name:"Spacious Bergen House with Mountain Views",place:"Фана, Берген",lat:60.2953,lng:5.3823,bedrooms:4,beds:8,rating:"5.0 (3)",priceUah:14665,url:"https://www.airbnb.com/rooms/1733302366353165919",why:"вид на гори, 2 ванні",badge:"Наш вибір"},
-  {id:"1365078784028774501",name:"Magnificent detached house",place:"Ейґарден, біля Бергена",lat:60.3493,lng:5.109,bedrooms:5,beds:5,rating:"new",priceUah:11552,url:"https://www.airbnb.com/rooms/1365078784028774501",why:"найдешевше, відгуків ще немає"},
+  {id:"1733302366353165919",name:"Spacious Bergen House with Mountain Views",place:"Фана, Берген",lat:60.2953,lng:5.3823,bedrooms:4,beds:8,rating:"5.0 (3)",priceUah:14665,url:"https://www.airbnb.com/rooms/1733302366353165919",ev:1,why:"вид на гори, 2 ванні, зарядка для авто",badge:"Наш вибір"},
+  {id:"1365078784028774501",name:"Magnificent detached house",place:"Ейґарден, біля Бергена",lat:60.3493,lng:5.109,bedrooms:5,beds:5,rating:"new",priceUah:11552,url:"https://www.airbnb.com/rooms/1365078784028774501",ev:1,why:"найдешевше, зарядка для авто, відгуків ще немає"},
   {id:"1685752013781970399",name:"Toppevegen 11",place:"Осане, Берген",lat:60.4864,lng:5.2757,bedrooms:4,beds:5,rating:"5.0 (5)",priceUah:15568,url:"https://www.airbnb.com/rooms/1685752013781970399",why:"північ Бергена"}
  ]
 };
@@ -589,7 +591,7 @@ const FULL=R("Oslo","Oslo",["Fagernes","Borgund Stave Church","Stegastein","Flå
 
 const WX=[["Осло",-3,5],["Лердал",-2,6],["Восс",-4,4],["Гардангер",0,7],["Берген",1,8],["Перевали",-10,-2]];
 /* ======== STATE ======== */
-const S={ppl:7,stay:{N2:0,N3:0,N4:0},fav:{},who:"",ferry:1,car:[{m:2,ins:1,young:1,fast:.5},{m:2,ins:1,young:0,fast:.5}],v:6};   /* who: чий бюджет показуємо, порожньо = середній; car: модель (індекс у CARS), страховка, водій до 25, частка швидкої зарядки (1, .5, 0); ferry: пливемо паромом чи ні */
+const S={ppl:7,stay:{N2:0,N3:0,N4:0},fav:{},who:"",ferry:1,car:[{m:2,ins:1,young:1,fast:.5},{m:2,ins:1,young:0,fast:.5}],v:6};   /* who: чий бюджет показуємо, порожньо = середній; car: модель (індекс у CARS), страховка, водій до 25, зарядка (1 швидка, .5 наш план, 0 вдома); ferry: пливемо паромом чи ні */
 /* v4: авто з 12 березня, у Воссі інші будинки. Зі старої версії беремо людей, «обране» й вибір житла, крім заміненого */
 try{const s=JSON.parse(localStorage.getItem("fjord-trip-v4")||"null");
   if(s){S.ppl=s.ppl||7;for(const k in S.stay) if(s.stay&&k in s.stay) S.stay[k]=s.stay[k];S.fav=s.fav||{};if(FARES[s.who]) S.who=s.who;if(s.ferry===0) S.ferry=0;if(Array.isArray(s.car)){if(!s.v) s.car.forEach(o=>{if(o.fast===1) delete o.fast});   /* до v5 «швидка» була типовою, тепер 50/50 */
@@ -773,7 +775,15 @@ function renderStays(){
     galInit(g);
   });
 }
-const chgCost=(f,use)=>TRIP_KM*use/100*(f*CHG.fast+(1-f)*CHG.home)*NOK;
+/* f: 1 — лише швидка, 0 — лише біля будинків, .5 — наш план: вночі там, де в обраному будинку є зарядка, решта швидка */
+const evNight=k=>!!(STAYS[k][S.stay[k]]||{}).ev, evNights=()=>NIGHTS.filter(([k])=>evNight(k)).length;
+const fastPart=f=>f===.5?1-CHG.night*evNights():f;
+const chgCost=(f,use)=>TRIP_KM*use/100*(fastPart(f)*CHG.fast+(1-fastPart(f))*CHG.home)*NOK;
+const chgTip=o=>{const u=carOf(o).use,day=(n,k,t)=>`<span class="tip-row"><b>День ${n}</b> ${ROUTES[k].km} км, ~${Math.round(ROUTES[k].km*u/100)} кВт·год. ${t}</span>`,
+  night=(k,home,fast)=>o.fast===.5&&evNight(k)?home:fast;
+  return `<span class="tip-row">Від повної до повної: беремо авто на 100 % і здаємо на 100 %.</span>`+
+    (o.fast===0?"":day(2,"d2",night("N2","Швидка у Фагернесі, вночі біля хатини, за доплату.","Швидка у Фагернесі або Лердалі."))+day(3,"d3",night("N3","Вночі біля будинку.","Швидка у Воссі."))+day(4,"d4",night("N4","Вночі біля будинку.","Швидка в Бергені."))+day(5,"d5","Швидка в Гейло або Голі, а перед здачею до 100 % в Осло."))+
+    `<span class="tip-row">Разом ~${Math.round(TRIP_KM*u/100)} кВт·год. Швидка ~${dec(CHG.fast)} NOK за кВт·год без підписки${o.fast===1?"":`, біля будинку ~${dec(CHG.home)} NOK (наша оцінка, ціну треба спитати в хазяїв)`}.</span>`};
 const overKm=()=>Math.max(0,TRIP_KM-CAR.km);
 const dec=x=>String(x).replace(".",",");
 const info=(label,html)=>`<button type="button" class="i" data-tip aria-expanded="false" aria-label="${label}">i</button><span class="tip" role="note">${html}</span>`;
@@ -782,7 +792,7 @@ const tollTip=()=>[...new Set(TOLLS.map(t=>t.d))].map(d=>`<span class="tip-row">
   +`<span class="tip-row">Разом ${tollSum("full")} NOK + ПДВ 25 % = <b>${eur(TOLL)}</b> на авто. Якщо прокат дасть знижку AutoPASS, буде ~${eur(tollSum("tag")*NOK)}.</span>`;
 /* Рядки рахунку за одне авто: назва, €, пояснення для «i». siteBill — усе, що рахує DiscoverCars, roadBill — решта, вже в дорозі. Доплату «до 25» сайт включає в «Total», але бере її прокат при отриманні («To pay at pick-up», перевірено 30.12.2026) */
 const siteBill=o=>[[`Оренда, ${CAR.days} дні`,carOf(o).rent,`${CAR.sup}, ${CAR.place}: ${CAR.when}. У ціні ${CAR.km} км на авто, без паркінгу. Ціна на ${CAR.checked}.`],o.young&&["Водій до 25 років",CAR.young,"DiscoverCars включає цю доплату в загальну ціну, але спише її прокат, коли забиратимемо авто."],o.ins&&["Повна страховка",carOf(o).ins]].filter(Boolean);
-const roadBill=o=>[[`Зарядка, ${o.fast===1?"лише швидка":o.fast?"50/50":"лише вдома"}`,chgCost(o.fast,carOf(o).use),`На весь маршрут, ~${TRIP_KM} км: взимку авто бере ~${carOf(o).use} кВт·год на 100 км. Швидка зарядка ~${CHG.fast} NOK за кВт·год, вдома ~${dec(CHG.home)} NOK. 50/50 — половина енергії там і там.`],overKm()&&[`Понад ліміт, ${overKm()} км`,overKm()*CAR.over,`У ціну оренди входить ${CAR.km} км на авто, а наш маршрут ~${TRIP_KM} км. За кожен зайвий км прокат бере ${dec(CAR.over)} €: ${overKm()} × ${dec(CAR.over)} = <b>${eur(overKm()*CAR.over)}</b>.`],["Платні дороги",TOLL,tollTip()]].filter(Boolean);
+const roadBill=o=>[[`Зарядка, ${o.fast===1?"лише швидка":o.fast?"наш план":"лише вдома"}`,chgCost(o.fast,carOf(o).use),chgTip(o)],overKm()&&[`Понад ліміт, ${overKm()} км`,overKm()*CAR.over,`У ціну оренди входить ${CAR.km} км на авто, а наш маршрут ~${TRIP_KM} км. За кожен зайвий км прокат бере ${dec(CAR.over)} €: ${overKm()} × ${dec(CAR.over)} = <b>${eur(overKm()*CAR.over)}</b>.`],["Платні дороги",TOLL,tollTip()]].filter(Boolean);
 const carBill=o=>[...siteBill(o),...roadBill(o)];
 const siteTotal=o=>siteBill(o).reduce((a,x)=>a+x[1],0);   /* без округлення, щоб звіряти з сайтом */
 const eur2=n=>n.toLocaleString("uk-UA",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
@@ -797,7 +807,7 @@ function renderCar(){
     <div>${sw(i,"m","Модель",CARS.map((x,k)=>[k,x.short,eur(siteTotal({...o,m:k}))]))}
       ${sw(i,"ins","Страховка",[[0,"Без повної","0 €"],[1,"Повна","+"+eur(v.ins)]])}
       ${sw(i,"young","Водій",[[1,"До 25 років","+"+eur(CAR.young)],[0,"25 і старше","0 €"]])}
-      ${sw(i,"fast","Зарядка",[[1,"Швидка","~"+eur(chgCost(1,v.use))],[.5,"50/50","~"+eur(chgCost(.5,v.use))],[0,"Вдома","~"+eur(chgCost(0,v.use))]])}</div>
+      ${sw(i,"fast","Зарядка",[[1,"Швидка","~"+eur(chgCost(1,v.use))],[.5,"Наш план","~"+eur(chgCost(.5,v.use))],[0,"Вдома","~"+eur(chgCost(0,v.use))]])}</div>
     <ul class="bill">${lines(siteBill(o))}<li class="pay has-tip"><span>Разом на DiscoverCars${info("Що входить у суму на DiscoverCars",`Загальна ціна на сайті, з копійками, щоб порівнювати зі знижками. Ціна на ${CAR.checked}. Зарядку й дороги платимо окремо, вже в поїздці.`)}</span><b>${eur2(siteTotal(o))}</b></li>${lines(roadBill(o))}<li class="sum"><span>Разом за авто</span><b>${eur(carTotal(o))}</b></li></ul>
     <div class="dep has-tip"><span>Страховий внесок${info("Що таке страховий внесок",`Прокат блокує <b>${eur(dep)}</b> на кредитній картці водія, коли забираємо авто, і повертає після здачі, якщо все гаразд. ${o.ins?"Якщо авто пошкодять чи вкрадуть, спершу платимо прокату, а повна страховка повертає гроші.":`Без повної страховки за пошкодження чи крадіжку платимо до <b>${eur(CAR.excess)}</b>.`}`)}</span><b>${eur(dep)}</b>
       <small>Повернуть після здачі авто, у суму не входить</small></div>
@@ -877,7 +887,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.fav){const id=t.dataset.fav,on=!liked(id);ME?setHeart(id,on):askMe(()=>setHeart(id,on));return}
   if(t.dataset.me){chooseMe(t.dataset.me);return}
   if(t.id==="meBtn"){askMe();return}
-  if(t.dataset.stay){const[k,i]=t.dataset.stay.split(":");S.stay[k]=S.stay[k]===+i?null:+i;save();renderStays();budget();return}
+  if(t.dataset.stay){const[k,i]=t.dataset.stay.split(":");S.stay[k]=S.stay[k]===+i?null:+i;save();renderStays();renderCar();budget();return}
   if(t.dataset.carall){S.car.forEach(o=>{o.m=+t.dataset.carall});save();renderCar();budget();document.querySelector(`[data-carall="${t.dataset.carall}"]`).focus({preventScroll:true});return}
   if(t.dataset.car){const[i,k,v]=t.dataset.car.split(":");S.car[i][k]=+v;save();renderCar();budget();document.querySelector(`[data-car="${t.dataset.car}"]`).focus({preventScroll:true});return}
   if(t.dataset.ferry){S.ferry=+t.dataset.ferry;save();budget();document.querySelector(`[data-ferry="${t.dataset.ferry}"]`).focus({preventScroll:true});return}
