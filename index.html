@@ -292,6 +292,8 @@ details.break .pop{right:0;max-height:calc(100dvh - 190px);overflow-y:auto;overs
 .bill{list-style:none;margin:0;padding:12px 0 0;border-top:1px solid var(--line);font-size:14px}
 .bill li{display:flex;justify-content:space-between;gap:12px;padding:3px 0;color:var(--muted)}
 .bill b{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bill .pay{margin:6px 0;padding:9px 0;border-block:1px solid var(--line);color:var(--fg);font-size:15px;font-weight:600}
+.bill .pay>b{font-weight:800}
 .bill .sum{margin-top:6px;padding-top:9px;border-top:1px solid var(--line);color:var(--fg);font-size:18px;font-weight:700}
 .bill .sum b{font-weight:800}
 .car .fine{margin:0;font-size:12.5px}
@@ -313,6 +315,8 @@ details.break .pop{right:0;max-height:calc(100dvh - 190px);overflow-y:auto;overs
 .dep b{font-weight:700;font-variant-numeric:tabular-nums}
 .dep small{grid-column:1/-1;color:var(--muted);font-size:12.5px}
 .cars-sum{margin:12px 0 0;font-size:16px}
+.cars-pay{margin:4px 0 0;color:var(--muted);font-size:14px}
+.cars-pay b{color:var(--fg)}
 @media (max-width:760px){.cars,.cars.one{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){#map{height:340px}}
 </style>
@@ -737,26 +741,31 @@ const info=(label,html)=>`<button type="button" class="i" data-tip aria-expanded
 /* Пункти оплати по днях, коротко, для «i» біля платних доріг */
 const tollTip=()=>[...new Set(TOLLS.map(t=>t.d))].map(d=>`<span class="tip-row"><b>День ${dayNo(d)}</b> ${TOLLS.filter(t=>t.d===d).map(t=>`${esc(t.n)} ${t.full}`).join(" · ")}</span>`).join("")
   +`<span class="tip-row">Разом ${tollSum("full")} NOK + ПДВ 25 % = <b>${eur(TOLL)}</b> на авто. Якщо прокат дасть знижку AutoPASS, буде ~${eur(tollSum("tag")*NOK)}.</span>`;
-/* Рядки рахунку за одне авто: назва, €, пояснення для «i» */
-const carBill=o=>[[`Оренда, ${CAR.days} дні`,CAR.rent,`${CAR.sup}, ${CAR.place}: ${CAR.when}. У ціні ${CAR.km} км на авто, без паркінгу. Ціна на ${CAR.checked}.`],o.young&&["Водій до 25 років",CAR.young],o.ins&&["Повна страховка",CAR.ins],
-  [`Зарядка, ${o.fast===1?"лише швидка":o.fast?"50/50":"лише вдома"}`,chgCost(o.fast),`На весь маршрут, ~${TRIP_KM} км: взимку авто бере ~${CHG.use} кВт·год на 100 км. Швидка зарядка ~${CHG.fast} NOK за кВт·год, вдома ~${dec(CHG.home)} NOK. 50/50 — половина енергії там і там.`],overKm()&&[`Понад ліміт, ${overKm()} км`,overKm()*CAR.over,`У ціну оренди входить ${CAR.km} км на авто, а наш маршрут ~${TRIP_KM} км. За кожен зайвий км прокат бере ${dec(CAR.over)} €: ${overKm()} × ${dec(CAR.over)} = <b>${eur(overKm()*CAR.over)}</b>.`],["Платні дороги",TOLL,tollTip()]].filter(Boolean);
+/* Рядки рахунку за одне авто: назва, €, пояснення для «i». siteBill платимо одразу на DiscoverCars, roadBill — уже в дорозі */
+const siteBill=o=>[[`Оренда, ${CAR.days} дні`,CAR.rent,`${CAR.sup}, ${CAR.place}: ${CAR.when}. У ціні ${CAR.km} км на авто, без паркінгу. Ціна на ${CAR.checked}.`],o.young&&["Водій до 25 років",CAR.young],o.ins&&["Повна страховка",CAR.ins]].filter(Boolean);
+const roadBill=o=>[[`Зарядка, ${o.fast===1?"лише швидка":o.fast?"50/50":"лише вдома"}`,chgCost(o.fast),`На весь маршрут, ~${TRIP_KM} км: взимку авто бере ~${CHG.use} кВт·год на 100 км. Швидка зарядка ~${CHG.fast} NOK за кВт·год, вдома ~${dec(CHG.home)} NOK. 50/50 — половина енергії там і там.`],overKm()&&[`Понад ліміт, ${overKm()} км`,overKm()*CAR.over,`У ціну оренди входить ${CAR.km} км на авто, а наш маршрут ~${TRIP_KM} км. За кожен зайвий км прокат бере ${dec(CAR.over)} €: ${overKm()} × ${dec(CAR.over)} = <b>${eur(overKm()*CAR.over)}</b>.`],["Платні дороги",TOLL,tollTip()]].filter(Boolean);
+const carBill=o=>[...siteBill(o),...roadBill(o)];
+const siteTotal=o=>siteBill(o).reduce((a,x)=>a+x[1],0);   /* без округлення, щоб звіряти з сайтом */
+const eur2=n=>n.toLocaleString("uk-UA",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
 const carTotal=o=>carBill(o).reduce((a,x)=>a+Math.round(x[1]),0);
 function renderCar(){
   const c=cars(), el=$("#carBox"); if(!el) return;
   const sw=(i,k,label,opts)=>`<div class="opt"><span>${label}</span><div class="seg" role="group" aria-label="${label}, авто ${DRIVERS[i].of}">${opts.map(([v,t,sub])=>`<button data-car="${i}:${k}:${v}" aria-pressed="${S.car[i][k]===v}">${t}<small>${sub}</small></button>`).join("")}</div></div>`;
+  const lines=b=>b.map(x=>`<li${x[2]?' class="has-tip"':""}><span>${x[0]}${x[2]?info(`Пояснення: ${x[0]}`,x[2]):""}</span><b>${eur(x[1])}</b></li>`).join("");
   const card=i=>{const o=S.car[i],dep=o.young?CAR.depYoung:CAR.dep;return `<div class="car">
     <div class="car-top"><div class="pic"><img src="${CAR.img}" alt="${esc(CAR.name)}" referrerpolicy="no-referrer" loading="lazy"></div>
       <div><div class="eyebrow">Авто ${DRIVERS[i].of} · ${DRIVERS[i].age}</div><h4>${esc(CAR.name)}</h4><p>або схоже · електро, автомат, повний привід, ${CAR.seats} місць</p></div></div>
     <div>${sw(i,"ins","Страховка",[[0,"Без повної","0 €"],[1,"Повна","+"+eur(CAR.ins)]])}
       ${sw(i,"young","Водій",[[1,"До 25 років","+"+eur(CAR.young)],[0,"25 і старше","0 €"]])}
       ${sw(i,"fast","Зарядка",[[1,"Швидка","~"+eur(chgCost(1))],[.5,"50/50","~"+eur(chgCost(.5))],[0,"Вдома","~"+eur(chgCost(0))]])}</div>
-    <ul class="bill">${carBill(o).map(x=>`<li${x[2]?' class="has-tip"':""}><span>${x[0]}${x[2]?info(`Пояснення: ${x[0]}`,x[2]):""}</span><b>${eur(x[1])}</b></li>`).join("")}<li class="sum"><span>Разом за авто</span><b>${eur(carTotal(o))}</b></li></ul>
+    <ul class="bill">${lines(siteBill(o))}<li class="pay has-tip"><span>Платимо на DiscoverCars${info("Що входить в оплату на DiscoverCars",`Те, що оплачуємо одразу на сайті, з копійками, щоб порівнювати зі знижками. Ціна на ${CAR.checked}. Зарядку й дороги платимо окремо, вже в поїздці.`)}</span><b>${eur2(siteTotal(o))}</b></li>${lines(roadBill(o))}<li class="sum"><span>Разом за авто</span><b>${eur(carTotal(o))}</b></li></ul>
     <div class="dep has-tip"><span>Страховий внесок${info("Що таке страховий внесок",`Прокат блокує <b>${eur(dep)}</b> на кредитній картці водія, коли забираємо авто, і повертає після здачі, якщо все гаразд. ${o.ins?"Якщо авто пошкодять чи вкрадуть, спершу платимо прокату, а повна страховка повертає гроші.":`Без повної страховки за пошкодження чи крадіжку платимо до <b>${eur(CAR.excess)}</b>.`}`)}</span><b>${eur(dep)}</b>
       <small>Повернуть після здачі авто, у суму не входить</small></div>
     <div class="links"><a href="${carSearch(o.young?22:25)}" target="_blank" rel="noopener">DiscoverCars на 12–15 березня ↗</a></div></div>`};
-  const list=S.car.slice(0,c), sum=list.reduce((a,o)=>a+carTotal(o),0);
+  const list=S.car.slice(0,c), sum=list.reduce((a,o)=>a+carTotal(o),0), site=list.reduce((a,o)=>a+siteTotal(o),0);
   el.innerHTML=`<div class="cars${c>1?"":" one"}">${list.map((_,i)=>card(i)).join("")}</div>
-    <p class="cars-sum">${c>1?`<b>${eur(sum)}</b> за ${c} авто · `:""}<b>${eur(sum/S.ppl)}</b> / людина</p>`;
+    <p class="cars-sum">${c>1?`<b>${eur(sum)}</b> за ${c} авто · `:""}<b>${eur(sum/S.ppl)}</b> / людина</p>${c>1?`
+    <p class="cars-pay">З них одразу на DiscoverCars: <b>${eur2(site)}</b> за ${c} авто</p>`:""}`;
 }
 
 /* ======== BUDGET ======== */
