@@ -298,6 +298,8 @@ details.break .pop{right:0;max-height:calc(100dvh - 190px);overflow-y:auto;overs
 .bill .sum{margin-top:6px;padding-top:9px;border-top:1px solid var(--line);color:var(--fg);font-size:18px;font-weight:700}
 .bill .sum b{font-weight:800}
 .car .fine{margin:0;font-size:12.5px}
+.car .todo{margin:0;padding:12px 14px;border-radius:12px;font-size:14px}
+.car .todo ul{color:var(--fg)}
 .car .links{margin-top:auto}
 /* «i» з поясненням: мишею при наведенні, дотиком або клавіатурою — кліком */
 .has-tip{position:relative}
@@ -440,7 +442,8 @@ const CAR={days:4,name:"Volkswagen ID.4",sup:"Thrifty",place:"Oslo S, центр
 /* Пошук DiscoverCars одразу на наші дати. Посилання на саму пропозицію за день дає 404, а сторінка пункту видачі підставляє чужі дати, тому щоразу новий пошук */
 const carSearch=age=>`https://www.discovercars.com/search/${crypto.randomUUID()}?sq=${encodeURIComponent(btoa(JSON.stringify({PickupLocationId:CAR.loc,DropOffLocationId:CAR.loc,PickupDateTime:CAR.from,DropOffDateTime:CAR.to,ResidenceCountry:"UA",DriverAge:age,Hash:""})))}&searchVersion=2`;
 /* Хто за кермом якого авто. Від віку залежить доплата «до 25» */
-const DRIVERS=[{of:"Олега",age:"22 роки"},{of:"Марка",age:"25 років"}];
+/* todo — що водій має зробити до поїздки: [справа, пояснення для «i»] */
+const DRIVERS=[{of:"Олега",to:"Олегу",age:"22 роки",todo:[["Зробити міжнародне посвідчення водія (IDP)","Права не з ЄС, тому прокат може попросити <b>IDP разом зі звичайними правами</b>, обидва оригінали.<br><br><b>Де:</b> сервісний центр МВС, запис через «Е-запис». Без іспитів, до 5 робочих днів.<br><b>Взяти:</b> права з копією, паспорт або ID-картку, закордонний паспорт, фото 3,5 × 4,5 см."]]},{of:"Марка",to:"Марку",age:"25 років"}];
 /* Зарядка: 25 кВт·год/100 км узимку (ev-database: 21–27 при −10°); NOK за кВт·год: швидка без підписки 4,75–6,79 (вересень 2026), вдома 1,23 (Vegvesen, липень–вересень 2026) */
 const CHG={use:25,fast:6,home:1.23};
 /* Платні дороги на одне електроавто, NOK. full — ціна без угоди AutoPASS, tag — зі знижкою AutoPASS для електро.
@@ -762,6 +765,7 @@ function renderCar(){
     <ul class="bill">${lines(siteBill(o))}<li class="pay has-tip"><span>Разом на DiscoverCars${info("Що входить у суму на DiscoverCars",`Загальна ціна на сайті, з копійками, щоб порівнювати зі знижками. Ціна на ${CAR.checked}. Зарядку й дороги платимо окремо, вже в поїздці.`)}</span><b>${eur2(siteTotal(o))}</b></li>${lines(roadBill(o))}<li class="sum"><span>Разом за авто</span><b>${eur(carTotal(o))}</b></li></ul>
     <div class="dep has-tip"><span>Страховий внесок${info("Що таке страховий внесок",`Прокат блокує <b>${eur(dep)}</b> на кредитній картці водія, коли забираємо авто, і повертає після здачі, якщо все гаразд. ${o.ins?"Якщо авто пошкодять чи вкрадуть, спершу платимо прокату, а повна страховка повертає гроші.":`Без повної страховки за пошкодження чи крадіжку платимо до <b>${eur(CAR.excess)}</b>.`}`)}</span><b>${eur(dep)}</b>
       <small>Повернуть після здачі авто, у суму не входить</small></div>
+    ${(DRIVERS[i].todo||[]).length?`<div class="todo"><h4>📝 ${DRIVERS[i].to} зробити до поїздки</h4><ul>${DRIVERS[i].todo.map(([t,tip])=>`<li class="has-tip"><span>${esc(t)}${info("Навіщо і як зробити",tip)}</span></li>`).join("")}</ul></div>`:""}
     <div class="links"><a href="${carSearch(o.young?22:25)}" target="_blank" rel="noopener">DiscoverCars на 12–15 березня ↗</a></div></div>`};
   const list=S.car.slice(0,c), sum=list.reduce((a,o)=>a+carTotal(o),0), site=list.reduce((a,o)=>a+siteTotal(o),0);
   el.innerHTML=`<div class="cars${c>1?"":" one"}">${list.map((_,i)=>card(i)).join("")}</div>
